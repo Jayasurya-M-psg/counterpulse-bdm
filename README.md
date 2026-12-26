@@ -1,5 +1,8 @@
 # CounterPulse — BDM Field Companion & Visit Trust Lens
 
+**Live App (anyone can open, zero install):** [https://jayasurya-m-psg.github.io/counterpulse-bdm/](https://jayasurya-m-psg.github.io/counterpulse-bdm/)  
+**GitHub Repository:** [https://github.com/Jayasurya-M-psg/counterpulse-bdm](https://github.com/Jayasurya-M-psg/counterpulse-bdm)
+
 A zero-dependency, **BDM-first** web application built for the Intersect internship drive build task (Tamil Nadu iPhone retail distribution: 12 BDMs, 820 outlet rows, 6 months of billing, 3 months of visit logs).
 
 > **Core design choice:** Build the tool the BDM actually wants to open *before* stepping up to a shop counter. Trust and manager visibility emerge automatically as a side effect of a faster, more useful counter workflow — never by piling surveillance forms on top of a broken log.

@@ -617,5 +617,11 @@ fs.mkdirSync(DIST_DIR, { recursive: true });
 const outPath = path.join(DIST_DIR, 'index.html');
 fs.writeFileSync(outPath, outputHtml, 'utf8');
 
+// Mirror into docs/ so GitHub Pages serves directly without requiring Actions workflow scope
+const DOCS_DIR = path.join(ROOT, 'docs');
+fs.mkdirSync(DOCS_DIR, { recursive: true });
+fs.writeFileSync(path.join(DOCS_DIR, 'index.html'), outputHtml, 'utf8');
+fs.writeFileSync(path.join(DOCS_DIR, '.nojekyll'), '', 'utf8');
+
 const sizeKb = (Buffer.byteLength(outputHtml, 'utf8') / 1024).toFixed(1);
-console.log(`Built standalone self-contained app: ${outPath} (${sizeKb} KB)`);
+console.log(`Built standalone self-contained app: ${outPath} & docs/index.html (${sizeKb} KB)`);

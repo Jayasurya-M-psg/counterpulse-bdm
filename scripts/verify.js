@@ -82,6 +82,9 @@ assert.strictEqual(data.anomalyCounts.oddHour, 31, `Expected 31 odd-hour visits,
 assert.strictEqual(data.anomalyCounts.closedLong, 224, `Expected 224 closed>=15m visits, got ${data.anomalyCounts.closedLong}`);
 assert.strictEqual(data.anomalyCounts.ownerNaLong, 255, `Expected 255 owner N/A>=15m visits, got ${data.anomalyCounts.ownerNaLong}`);
 assert.strictEqual(data.anomalyCounts.crossTerritory, 286, `Expected 286 cross-territory visits, got ${data.anomalyCounts.crossTerritory}`);
+const allocVisitsSum = data.timeAllocation.reduce((s, r) => s + r.visits, 0);
+assert.strictEqual(allocVisitsSum, 5904, `Time allocation visits must sum to 5904 (got ${allocVisitsSum})`);
+console.log('✓ Time allocation breakdown:', data.timeAllocation.map((r) => `${r.segment}=${r.visits} (${r.pctVisits}%, ${r.hours}h)`).join(' | '));
 console.log('✓ Forensic visit anomaly counts match independent Python profiling');
 
 // Check Madurai shared-wall clusters include OA0169 & OA0812 at 0m
@@ -115,6 +118,7 @@ try {
     checklistDoneCount: 5,
     checklistTotalCount: 5,
     primaryBlocker: 'Margin/scheme',
+    supportAgreed: 'Priority stock allocation',
     orderUnits: 20,
     orderValue: 1880000,
     collectionPromised: 250000,
@@ -124,6 +128,7 @@ try {
     clientOfflineId: 'offline-test-001',
   });
   assert(full.id && full.id.startsWith('NV-'), 'Saved visit must get NV- id');
+  assert.strictEqual(full.supportAgreed, 'Priority stock allocation', 'supportAgreed must persist');
 
   // Offline idempotency: saving same clientOfflineId must NOT duplicate row
   const dup = store.saveVisit({

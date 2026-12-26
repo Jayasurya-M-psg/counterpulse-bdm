@@ -1,11 +1,22 @@
 'use strict';
 
 const OFFLINE_QUEUE_KEY = 'counterpulse_offline_visits_v1';
+const WEEK_PLAN_KEY = 'counterpulse_week_plan_v1';
+const WEEK_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const SUPPORT_OPTIONS = [
+  'None needed',
+  'Margin/scheme push',
+  'Priority stock allocation',
+  'EMI/finance tie-up',
+  'Display/demo fix',
+  'Manager follow-up call',
+];
 
 const state = {
   mode: 'bdm',
   meta: null,
   selectedBdm: 'BDM002', // Default to Madurai (Prakash M) — showcases wall-sharing & drop stories
+  beatView: 'list', // list | week
   beatFilter: 'all',
   beatSearch: '',
   beatDedup: false,
@@ -14,7 +25,7 @@ const state = {
   outletDetail: null,
   outletTab: 'visit', // visit | history | raw
   nearbyCandidates: null,
-  checkInSession: null, // { outletCode, checkInAt, verificationMethod, gpsDistanceM, disambiguationNote, answers, notes }
+  checkInSession: null, // { outletCode, checkInAt, verificationMethod, gpsDistanceM, disambiguationNote, supportAgreed, answers, notes }
   lastSavedVisit: null,
   mgrData: null,
   mgrFlag: 'all',
@@ -218,6 +229,19 @@ async function init() {
     loadBeat();
   });
 
+  document.getElementById('beat-view-list').addEventListener('click', () => {
+    state.beatView = 'list';
+    document.getElementById('beat-view-list').classList.add('active');
+    document.getElementById('beat-view-week').classList.remove('active');
+    renderBeatList();
+  });
+  document.getElementById('beat-view-week').addEventListener('click', () => {
+    state.beatView = 'week';
+    document.getElementById('beat-view-week').classList.add('active');
+    document.getElementById('beat-view-list').classList.remove('active');
+    renderBeatList();
+  });
+
   let searchTimer;
   document.getElementById('beat-search').addEventListener('input', (e) => {
     clearTimeout(searchTimer);
@@ -346,46 +370,7 @@ async function loadBeat() {
   document.getElementById('cnt-nogps').textContent = c.noGps;
   document.getElementById('cnt-pending').textContent = c.pendingActions;
 
-  const listEl = document.getElementById('beat-list');
-  if (data.outlets.length === 0) {
-    listEl.innerHTML = `<div class="loading-box">No outlets match this filter.</div>`;
-  } else {
-    listEl.innerHTML = data.outlets
-      .map((o) => {
-        const sel = o.code === state.selectedOutletCode ? ' selected' : '';
-        const badges = [`<span class="badge ${segmentBadgeClass(o.segment)}">${esc(o.segment)}</span>`];
-        if (o.wallSharer) badges.push(`<span class="badge badge-warn">Wall-sharer (${o.nearbyCount})</span>`);
-        if (o.duplicateGroup.length > 1) badges.push(`<span class="badge badge-danger">${o.isBranchLabel ? 'Branch dup' : 'Has dup'}</span>`);
-        if (o.statusMismatch) badges.push(`<span class="badge badge-blue">Status ≠ Billing</span>`);
-        if (!o.hasGps) badges.push(`<span class="badge badge-slate">No GPS</span>`);
-        if (o.verifiedVisitCount > 0) badges.push(`<span class="badge badge-success">✓ Verified (${o.verifiedVisitCount})</span>`);
-
-        const deltaStr =
-          o.metrics.momUnitPct !== null
-            ? `<span class="${o.metrics.momUnitPct < 0 ? 'text-danger' : 'text-success'} tabular"><strong>${o.metrics.momUnitPct > 0 ? '+' : ''}${o.metrics.momUnitPct}%</strong> MoM</span>`
-            : `<span class="muted">${o.metrics.lastBilledMonth ? `Last: ${fmtMonth(o.metrics.lastBilledMonth)}` : 'Never billed'}</span>`;
-
-        return `<button class="outlet-card${sel}" data-code="${esc(o.code)}">
-          <div class="oc-top">
-            <div>
-              <div class="oc-name">${esc(o.name)}</div>
-              <div class="oc-code">${esc(o.code)} · ${esc(o.type)} · ${esc(o.ownerName)}</div>
-            </div>
-            ${sparklineHtml(o.billingSeries)}
-          </div>
-          <div class="oc-metrics">
-            <span class="tabular"><strong>${fmtINR(o.metrics.julValue)}</strong> (${o.metrics.julUnits}u Jul)</span>
-            ${deltaStr}
-          </div>
-          <div class="oc-reason">${esc(o.priorityReason)}</div>
-          <div class="oc-badges">${badges.join('')}</div>
-        </button>`;
-      })
-      .join('');
-    listEl.querySelectorAll('.outlet-card').forEach((card) => {
-      card.addEventListener('click', () => openOutlet(card.dataset.code));
-    });
-  }
+  renderBeatList();
 
   // Follow-ups
   document.getElementById('fu-count-badge').textContent = openFUs;
@@ -418,6 +403,143 @@ async function loadBeat() {
       });
     });
   }
+}
+
+function getWeekPlanOverrides() {
+  try {
+    return JSON.parse(localStorage.getItem(WEEK_PLAN_KEY) || '{}');
+  } catch {
+    return {};
+  }
+}
+
+function setWeekPlanDay(bdmCode, outletCode, day) {
+  const all = getWeekPlanOverrides();
+  if (!all[bdmCode]) all[bdmCode] = {};
+  all[bdmCode][outletCode] = day;
+  try {
+    localStorage.setItem(WEEK_PLAN_KEY, JSON.stringify(all));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function renderBeatList() {
+  const data = state.beatData;
+  const listEl = document.getElementById('beat-list');
+  if (!data || data.outlets.length === 0) {
+    listEl.innerHTML = `<div class="loading-box">No outlets match this filter.</div>`;
+    return;
+  }
+
+  if (state.beatView === 'week') {
+    const overrides = getWeekPlanOverrides()[state.selectedBdm] || {};
+    const buckets = Object.fromEntries(WEEK_DAYS.map((d) => [d, []]));
+    // Auto-distribute top 30 priority outlets across Mon–Sat (~5/day) unless manually moved
+    data.outlets.forEach((o, idx) => {
+      const assigned = overrides[o.code] && buckets[overrides[o.code]] ? overrides[o.code] : WEEK_DAYS[idx % WEEK_DAYS.length];
+      if (buckets[assigned].length < 8 || overrides[o.code]) {
+        buckets[assigned].push(o);
+      }
+    });
+    listEl.innerHTML = `<div class="week-plan">
+      <div class="muted" style="font-size:11.5px;">Top priority counters auto-planned across Mon–Sat (saved locally). Change any shop's day below.</div>
+      ${WEEK_DAYS.map((day) => {
+        const items = buckets[day];
+        return `<div class="week-day">
+          <div class="week-day-head">
+            <strong>${day}</strong>
+            <span class="badge ${items.length > 6 ? 'badge-warn' : 'badge-slate'}">${items.length} stop${items.length === 1 ? '' : 's'}</span>
+          </div>
+          ${items.length === 0
+            ? '<div class="muted">No stops assigned.</div>'
+            : items.map((o) => `<div class="week-slot">
+                <button type="button" class="week-slot-main" data-code="${esc(o.code)}">
+                  <strong>${esc(o.name)}</strong>
+                  <span class="muted">${esc(o.code)} · ${esc(o.segment)} · ${fmtINR(o.metrics.julValue)}</span>
+                </button>
+                <select class="day-select" data-code="${esc(o.code)}" aria-label="Move ${esc(o.code)} to day">
+                  ${WEEK_DAYS.map((dOpt) => `<option value="${dOpt}"${dOpt === day ? ' selected' : ''}>${dOpt}</option>`).join('')}
+                </select>
+              </div>`).join('')}
+        </div>`;
+      }).join('')}
+    </div>`;
+
+    listEl.querySelectorAll('.week-slot-main').forEach((btn) => {
+      btn.addEventListener('click', () => openOutlet(btn.dataset.code));
+    });
+    listEl.querySelectorAll('.day-select').forEach((sel) => {
+      sel.addEventListener('change', () => {
+        setWeekPlanDay(state.selectedBdm, sel.dataset.code, sel.value);
+        showToast(`Moved ${sel.dataset.code} to ${sel.value}`);
+        renderBeatList();
+      });
+    });
+    return;
+  }
+
+  listEl.innerHTML = data.outlets
+    .map((o) => {
+      const sel = o.code === state.selectedOutletCode ? ' selected' : '';
+      const badges = [`<span class="badge ${segmentBadgeClass(o.segment)}">${esc(o.segment)}</span>`];
+      if (o.wallSharer) badges.push(`<span class="badge badge-warn">Wall-sharer (${o.nearbyCount})</span>`);
+      if (o.duplicateGroup.length > 1) badges.push(`<span class="badge badge-danger">${o.isBranchLabel ? 'Branch dup' : 'Has dup'}</span>`);
+      if (o.statusMismatch) badges.push(`<span class="badge badge-blue">Status ≠ Billing</span>`);
+      if (!o.hasGps) badges.push(`<span class="badge badge-slate">No GPS</span>`);
+      if (o.verifiedVisitCount > 0) badges.push(`<span class="badge badge-success">✓ Verified (${o.verifiedVisitCount})</span>`);
+
+      const deltaStr =
+        o.metrics.momUnitPct !== null
+          ? `<span class="${o.metrics.momUnitPct < 0 ? 'text-danger' : 'text-success'} tabular"><strong>${o.metrics.momUnitPct > 0 ? '+' : ''}${o.metrics.momUnitPct}%</strong> MoM</span>`
+          : `<span class="muted">${o.metrics.lastBilledMonth ? `Last: ${fmtMonth(o.metrics.lastBilledMonth)}` : 'Never billed'}</span>`;
+
+      return `<button class="outlet-card${sel}" data-code="${esc(o.code)}">
+        <div class="oc-top">
+          <div>
+            <div class="oc-name">${esc(o.name)}</div>
+            <div class="oc-code">${esc(o.code)} · ${esc(o.type)} · ${esc(o.ownerName)}</div>
+          </div>
+          ${sparklineHtml(o.billingSeries)}
+        </div>
+        <div class="oc-metrics">
+          <span class="tabular"><strong>${fmtINR(o.metrics.julValue)}</strong> (${o.metrics.julUnits}u Jul)</span>
+          ${deltaStr}
+        </div>
+        <div class="oc-reason">${esc(o.priorityReason)}</div>
+        <div class="oc-badges">${badges.join('')}</div>
+      </button>`;
+    })
+    .join('');
+  listEl.querySelectorAll('.outlet-card').forEach((card) => {
+    card.addEventListener('click', () => openOutlet(card.dataset.code));
+  });
+}
+
+function renderTimeAllocation(d) {
+  const wrap = document.getElementById('time-alloc-wrap');
+  if (!wrap || !Array.isArray(d.timeAllocation)) return;
+  const colorMap = {
+    'At Risk': '#dc2626',
+    'Dormant Bleeder': '#d97706',
+    Cooling: '#2563eb',
+    Healthy: '#059669',
+    'Never Billed': '#64748b',
+  };
+  wrap.innerHTML = d.timeAllocation
+    .map(
+      (row) => `<div class="alloc-row">
+        <div><strong>${esc(row.segment)}</strong><div class="muted">${row.outlets} outlets</div></div>
+        <div class="alloc-track" title="${row.visits} visits (${row.pctVisits}%)">
+          <div class="alloc-fill" style="width:${Math.max(2, row.pctVisits)}%;background:${colorMap[row.segment] || '#64748b'}"></div>
+        </div>
+        <div class="tabular" style="text-align:right;">
+          <strong>${row.visits.toLocaleString('en-IN')} visits (${row.pctVisits}%)</strong>
+          <span class="muted"> · ${row.hours} hrs</span>
+        </div>
+      </div>`
+    )
+    .join('');
 }
 
 // ===== OPEN OUTLET COUNTER WORKSPACE =====
@@ -457,6 +579,7 @@ async function openOutlet(code) {
     gpsDistanceM: nearby.hasGps ? 12 : null,
     disambiguationNote: '',
     ownerPresent: true,
+    supportAgreed: 'None needed',
     answers,
     notes: '',
   };
@@ -613,6 +736,19 @@ function renderCounterWorkspace() {
       <p class="muted" style="margin-bottom:10px;">Focus: ${esc(cl.focus)}</p>
       ${checklistHtml}
 
+      <div class="support-box">
+        <div class="step-title" style="margin-bottom:6px;">
+          <h4>Step 3 · What We Agreed to Do to Help</h4>
+          <span class="badge badge-blue">Shared on WhatsApp</span>
+        </div>
+        <div class="option-chips">
+          ${SUPPORT_OPTIONS.map(
+            (opt) =>
+              `<button type="button" class="opt-chip support-chip${session.supportAgreed === opt ? ' active' : ''}" data-support="${esc(opt)}">${esc(opt)}</button>`
+          ).join('')}
+        </div>
+      </div>
+
       <div style="margin-top:10px;">
         <label class="muted" for="visit-notes"><strong>Short counter note (optional)</strong></label>
         <textarea id="visit-notes" class="notes-area" placeholder="Any scheme commitment, landmark note, or competitor issue…">${esc(session.notes)}</textarea>
@@ -756,6 +892,13 @@ function renderCounterWorkspace() {
     });
   });
 
+  pane.querySelectorAll('.support-chip').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      session.supportAgreed = btn.dataset.support;
+      renderCounterWorkspace();
+    });
+  });
+
   const notesEl = pane.querySelector('#visit-notes');
   if (notesEl) notesEl.addEventListener('input', (e) => (session.notes = e.target.value));
 
@@ -812,6 +955,7 @@ async function submitVisit(shopStatus) {
           }))
         : [],
     notes: session.notes,
+    supportAgreed: shopStatus === 'open' ? session.supportAgreed : '',
     clientOfflineId,
   };
 
@@ -922,6 +1066,13 @@ async function loadManager() {
 
   renderBillingBleedChart(d);
   renderClusterMap(d);
+  renderTimeAllocation(d);
+
+  const crossLoops = d.loopDetails.filter((l) => !l.sameTerritory).length;
+  const loopsSub = document.getElementById('loops-subtitle');
+  if (loopsSub) {
+    loopsSub.textContent = `${h.loopPairCount} (BDM, outlet) pairs hitting 13× at exact :00 — ${crossLoops} cross-territory`;
+  }
 
   // BDM Leaderboard
   document.getElementById('bdm-tbody').innerHTML = d.bdms
@@ -976,7 +1127,7 @@ async function loadManager() {
             <span class="badge badge-success">${esc(v.verificationMethod)}</span>
           </div>
           <div class="muted" style="margin-top:2px;">${esc(v.bdmName)} (${esc(v.outletTown)}) · ${esc(new Date(v.submittedAt).toLocaleString('en-IN'))} · ${v.durationMins}m · ${v.visitMode === 'quick_exit' ? esc(v.shopStatus) : `${v.checklistDoneCount}/${v.checklistTotalCount} checklist`}</div>
-          ${v.orderUnits || v.collectionPromised || v.primaryBlocker ? `<div style="margin-top:4px;font-size:12px;">${v.primaryBlocker ? `Blocker: <strong>${esc(v.primaryBlocker)}</strong> ` : ''}${v.orderUnits ? `· Order: <strong>${v.orderUnits}u</strong> ` : ''}${v.collectionPromised ? `· Promised: <strong>${fmtINR(v.collectionPromised)}</strong>` : ''}</div>` : ''}
+          ${v.orderUnits || v.collectionPromised || v.primaryBlocker || v.supportAgreed ? `<div style="margin-top:4px;font-size:12px;">${v.primaryBlocker ? `Blocker: <strong>${esc(v.primaryBlocker)}</strong> ` : ''}${v.supportAgreed && v.supportAgreed !== 'None needed' ? `· Help: <strong>${esc(v.supportAgreed)}</strong> ` : ''}${v.orderUnits ? `· Order: <strong>${v.orderUnits}u</strong> ` : ''}${v.collectionPromised ? `· Promised: <strong>${fmtINR(v.collectionPromised)}</strong>` : ''}</div>` : ''}
         </div>`
       )
       .join('');

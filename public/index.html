@@ -84,13 +84,19 @@
         <div class="beat-pane">
           <div class="pane-head">
             <div>
-              <h2>Today's Beat</h2>
+              <h2>Weekly Beat &amp; Counter Queue</h2>
               <p class="muted">Sorted by real billing drop &amp; revenue — never stale master status</p>
             </div>
-            <label class="toggle-inline" title="Hide likely OA0798–OA0820 duplicate rows from queue">
-              <input type="checkbox" id="dedup-toggle" />
-              <span>Deduplicate</span>
-            </label>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <div class="mini-seg" role="tablist" aria-label="Beat layout">
+                <button type="button" id="beat-view-list" class="mini-seg-btn active">List</button>
+                <button type="button" id="beat-view-week" class="mini-seg-btn">Week Plan</button>
+              </div>
+              <label class="toggle-inline" title="Hide likely OA0798–OA0820 duplicate rows from queue">
+                <input type="checkbox" id="dedup-toggle" />
+                <span>Deduplicate</span>
+              </label>
+            </div>
           </div>
 
           <div class="search-row">
@@ -218,12 +224,22 @@
         </div>
       </div>
 
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h3>Where BDM Time Actually Went (Legacy Visit Allocation)</h3>
+            <p class="muted">Checks whether logged field hours went to revenue/at-risk shops or zero-billing outlets</p>
+          </div>
+        </div>
+        <div id="time-alloc-wrap" class="time-alloc-wrap"></div>
+      </div>
+
       <div class="mgr-grid-2">
         <div class="panel">
           <div class="panel-head">
             <div>
               <h3>Weekly Exact-Hour Template Loops</h3>
-              <p class="muted">21 (BDM, outlet) pairs hitting 13× at exact :00 — 20 cross-territory</p>
+              <p id="loops-subtitle" class="muted">Exact-hour :00 recurring visits flagged from visit-log.csv</p>
             </div>
           </div>
           <div class="table-scroll max-340">

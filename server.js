@@ -82,6 +82,9 @@ function buildWhatsAppSummary(outlet, bdm, visit) {
     if (visit.primaryBlocker && visit.primaryBlocker !== 'None' && visit.primaryBlocker !== 'On track') {
       lines.push(`• Key blocker noted: ${visit.primaryBlocker}`);
     }
+    if (visit.supportAgreed && visit.supportAgreed !== 'None needed') {
+      lines.push(`• Our support action: ${visit.supportAgreed}`);
+    }
     if (visit.collectionPromised && visit.collectionPromised > 0) {
       lines.push(`• Payment plan: ${formatINRShort(visit.collectionPromised)}${visit.collectionDate ? ` by ${visit.collectionDate}` : ''}`);
     }
@@ -417,6 +420,7 @@ function handleApi(req, res, urlObj) {
           checklistDoneCount: doneCount,
           checklistTotalCount: isQuickExit ? 0 : checklistDef.items.length,
           primaryBlocker,
+          supportAgreed: isQuickExit ? '' : (body.supportAgreed || '').trim(),
           orderUnits: Number.isFinite(orderUnits) && orderUnits > 0 ? orderUnits : null,
           orderValue: Number.isFinite(orderValue) && orderValue > 0 ? orderValue : null,
           collectionPromised: Number.isFinite(collectionPromised) && collectionPromised > 0 ? collectionPromised : null,
@@ -551,6 +555,7 @@ function handleApi(req, res, urlObj) {
         newVerifiedVisits: verifiedCountByBdm.get(b.code) || 0,
       })),
       loopDetails: data.loopDetails,
+      timeAllocation: data.timeAllocation,
       duplicatePairs: data.duplicatePairs,
       statusMismatches,
       missingNames,

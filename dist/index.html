@@ -1027,6 +1027,125 @@ body {
   box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25);
 }
 
+/* Mini segmented switch (List vs Week Plan) */
+.mini-seg {
+  display: inline-flex;
+  background: #f1f5f9;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 2px;
+  gap: 2px;
+}
+.mini-seg-btn {
+  border: 0;
+  background: transparent;
+  padding: 4px 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--muted);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.mini-seg-btn.active {
+  background: #fff;
+  color: var(--primary);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+/* Weekly Beat Planner */
+.week-plan {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.week-day {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #f8fafc;
+  padding: 8px 10px;
+}
+.week-day-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+  font-size: 12px;
+}
+.week-slot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 8px;
+  margin-bottom: 5px;
+  font-size: 12px;
+}
+.week-slot:last-child { margin-bottom: 0; }
+.week-slot-main {
+  border: 0;
+  background: transparent;
+  text-align: left;
+  padding: 0;
+  cursor: pointer;
+  flex: 1;
+  min-width: 0;
+}
+.week-slot-main strong {
+  display: block;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.day-select {
+  padding: 3px 6px;
+  font-size: 11px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--text);
+}
+
+/* Support commitment card */
+.support-box {
+  border: 1px solid #bfdbfe;
+  background: #eff6ff;
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-top: 10px;
+}
+
+/* Manager time allocation bars */
+.time-alloc-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.alloc-row {
+  display: grid;
+  grid-template-columns: 145px 1fr 220px;
+  gap: 12px;
+  align-items: center;
+  font-size: 12.5px;
+}
+.alloc-track {
+  height: 16px;
+  background: #f1f5f9;
+  border-radius: 999px;
+  overflow: hidden;
+}
+.alloc-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+@media (max-width: 640px) {
+  .alloc-row { grid-template-columns: 1fr; gap: 4px; }
+}
+
 /* ===== RESPONSIVE / MOBILE-FIRST ===== */
 @media (max-width: 1040px) {
   .bdm-summary-strip { grid-template-columns: repeat(3, 1fr); }
@@ -1129,13 +1248,19 @@ body {
         <div class="beat-pane">
           <div class="pane-head">
             <div>
-              <h2>Today's Beat</h2>
+              <h2>Weekly Beat &amp; Counter Queue</h2>
               <p class="muted">Sorted by real billing drop &amp; revenue — never stale master status</p>
             </div>
-            <label class="toggle-inline" title="Hide likely OA0798–OA0820 duplicate rows from queue">
-              <input type="checkbox" id="dedup-toggle" />
-              <span>Deduplicate</span>
-            </label>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <div class="mini-seg" role="tablist" aria-label="Beat layout">
+                <button type="button" id="beat-view-list" class="mini-seg-btn active">List</button>
+                <button type="button" id="beat-view-week" class="mini-seg-btn">Week Plan</button>
+              </div>
+              <label class="toggle-inline" title="Hide likely OA0798–OA0820 duplicate rows from queue">
+                <input type="checkbox" id="dedup-toggle" />
+                <span>Deduplicate</span>
+              </label>
+            </div>
           </div>
 
           <div class="search-row">
@@ -1263,12 +1388,22 @@ body {
         </div>
       </div>
 
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h3>Where BDM Time Actually Went (Legacy Visit Allocation)</h3>
+            <p class="muted">Checks whether logged field hours went to revenue/at-risk shops or zero-billing outlets</p>
+          </div>
+        </div>
+        <div id="time-alloc-wrap" class="time-alloc-wrap"></div>
+      </div>
+
       <div class="mgr-grid-2">
         <div class="panel">
           <div class="panel-head">
             <div>
               <h3>Weekly Exact-Hour Template Loops</h3>
-              <p class="muted">21 (BDM, outlet) pairs hitting 13× at exact :00 — 20 cross-territory</p>
+              <p id="loops-subtitle" class="muted">Exact-hour :00 recurring visits flagged from visit-log.csv</p>
             </div>
           </div>
           <div class="table-scroll max-340">
@@ -2398,6 +2533,32 @@ function analyzeDatasets({ rawBdms, rawOutlets, rawBilling, rawVisits }) {
     })
     .sort((a, b) => b.count - a.count || Number(a.sameTerritory) - Number(b.sameTerritory));
 
+  // Time-allocation reality check: are legacy visits going to outlets that actually matter?
+  const segmentOrder = ['At Risk', 'Dormant Bleeder', 'Cooling', 'Healthy', 'Never Billed'];
+  const allocMap = new Map(segmentOrder.map((seg) => [seg, { segment: seg, outlets: 0, visits: 0, durationMins: 0, pctVisits: 0 }]));
+  for (const o of outlets) {
+    const slot = allocMap.get(o.segment);
+    if (slot) slot.outlets++;
+  }
+  for (const v of normalizedVisits) {
+    const o = outletByCode.get(v.outletCode);
+    const seg = o ? o.segment : 'Never Billed';
+    const slot = allocMap.get(seg);
+    if (slot) {
+      slot.visits++;
+      slot.durationMins += v.durationMins || 0;
+    }
+  }
+  const totalVisitRows = normalizedVisits.length || 1;
+  const timeAllocation = segmentOrder.map((seg) => {
+    const slot = allocMap.get(seg);
+    return {
+      ...slot,
+      hours: Number((slot.durationMins / 60).toFixed(1)),
+      pctVisits: Math.round((slot.visits / totalVisitRows) * 100),
+    };
+  });
+
   return {
     months: MONTHS,
     monthlyTotals: MONTHS.map((m) => monthlyTotalsMap.get(m)),
@@ -2411,6 +2572,7 @@ function analyzeDatasets({ rawBdms, rawOutlets, rawBilling, rawVisits }) {
     nearbyPairs,
     anomalyCounts,
     loopDetails,
+    timeAllocation,
     hygiene,
     getChecklistForType,
   };
@@ -2483,6 +2645,9 @@ function analyzeDatasets({ rawBdms, rawOutlets, rawBilling, rawVisits }) {
       if (visit.primaryBlocker && visit.primaryBlocker !== 'None' && visit.primaryBlocker !== 'On track') {
         lines.push('• Key blocker noted: ' + visit.primaryBlocker);
       }
+      if (visit.supportAgreed && visit.supportAgreed !== 'None needed') {
+        lines.push('• Our support action: ' + visit.supportAgreed);
+      }
       if (visit.collectionPromised && visit.collectionPromised > 0) {
         lines.push('• Payment plan: ' + formatINRShort(visit.collectionPromised) + (visit.collectionDate ? ' by ' + visit.collectionDate : ''));
       }
@@ -2534,6 +2699,8 @@ function analyzeDatasets({ rawBdms, rawOutlets, rawBilling, rawVisits }) {
       };
       if (record.collectionPromised && record.collectionPromised > 0) {
         addFu('Collect ₹' + Math.round(record.collectionPromised).toLocaleString('en-IN') + ' promised payment', record.collectionDate || null);
+      } else if (record.supportAgreed && record.supportAgreed !== 'None needed') {
+        addFu('Deliver support: ' + record.supportAgreed, null);
       } else if (record.primaryBlocker && record.primaryBlocker !== 'None' && record.primaryBlocker !== 'On track') {
         addFu('Resolve blocker: ' + record.primaryBlocker, null);
       } else if (record.shopStatus !== 'open') {
@@ -2828,6 +2995,7 @@ function analyzeDatasets({ rawBdms, rawOutlets, rawBilling, rawVisits }) {
         checklistDoneCount: doneCount,
         checklistTotalCount: isQuickExit ? 0 : checklistDef.items.length,
         primaryBlocker,
+        supportAgreed: isQuickExit ? '' : (body.supportAgreed || '').trim(),
         orderUnits: Number.isFinite(orderUnits) && orderUnits > 0 ? orderUnits : null,
         orderValue: Number.isFinite(orderValue) && orderValue > 0 ? orderValue : null,
         collectionPromised: Number.isFinite(collectionPromised) && collectionPromised > 0 ? collectionPromised : null,
@@ -2908,6 +3076,7 @@ function analyzeDatasets({ rawBdms, rawOutlets, rawBilling, rawVisits }) {
         revenueAtRisk,
         bdms: data.bdmSummaries.map((b) => ({ ...b, newVerifiedVisits: verifiedCountByBdm.get(b.code) || 0 })),
         loopDetails: data.loopDetails,
+        timeAllocation: data.timeAllocation,
         duplicatePairs: data.duplicatePairs,
         statusMismatches,
         missingNames,
@@ -2943,11 +3112,22 @@ function analyzeDatasets({ rawBdms, rawOutlets, rawBilling, rawVisits }) {
 'use strict';
 
 const OFFLINE_QUEUE_KEY = 'counterpulse_offline_visits_v1';
+const WEEK_PLAN_KEY = 'counterpulse_week_plan_v1';
+const WEEK_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const SUPPORT_OPTIONS = [
+  'None needed',
+  'Margin/scheme push',
+  'Priority stock allocation',
+  'EMI/finance tie-up',
+  'Display/demo fix',
+  'Manager follow-up call',
+];
 
 const state = {
   mode: 'bdm',
   meta: null,
   selectedBdm: 'BDM002', // Default to Madurai (Prakash M) — showcases wall-sharing & drop stories
+  beatView: 'list', // list | week
   beatFilter: 'all',
   beatSearch: '',
   beatDedup: false,
@@ -2956,7 +3136,7 @@ const state = {
   outletDetail: null,
   outletTab: 'visit', // visit | history | raw
   nearbyCandidates: null,
-  checkInSession: null, // { outletCode, checkInAt, verificationMethod, gpsDistanceM, disambiguationNote, answers, notes }
+  checkInSession: null, // { outletCode, checkInAt, verificationMethod, gpsDistanceM, disambiguationNote, supportAgreed, answers, notes }
   lastSavedVisit: null,
   mgrData: null,
   mgrFlag: 'all',
@@ -3160,6 +3340,19 @@ async function init() {
     loadBeat();
   });
 
+  document.getElementById('beat-view-list').addEventListener('click', () => {
+    state.beatView = 'list';
+    document.getElementById('beat-view-list').classList.add('active');
+    document.getElementById('beat-view-week').classList.remove('active');
+    renderBeatList();
+  });
+  document.getElementById('beat-view-week').addEventListener('click', () => {
+    state.beatView = 'week';
+    document.getElementById('beat-view-week').classList.add('active');
+    document.getElementById('beat-view-list').classList.remove('active');
+    renderBeatList();
+  });
+
   let searchTimer;
   document.getElementById('beat-search').addEventListener('input', (e) => {
     clearTimeout(searchTimer);
@@ -3288,46 +3481,7 @@ async function loadBeat() {
   document.getElementById('cnt-nogps').textContent = c.noGps;
   document.getElementById('cnt-pending').textContent = c.pendingActions;
 
-  const listEl = document.getElementById('beat-list');
-  if (data.outlets.length === 0) {
-    listEl.innerHTML = `<div class="loading-box">No outlets match this filter.</div>`;
-  } else {
-    listEl.innerHTML = data.outlets
-      .map((o) => {
-        const sel = o.code === state.selectedOutletCode ? ' selected' : '';
-        const badges = [`<span class="badge ${segmentBadgeClass(o.segment)}">${esc(o.segment)}</span>`];
-        if (o.wallSharer) badges.push(`<span class="badge badge-warn">Wall-sharer (${o.nearbyCount})</span>`);
-        if (o.duplicateGroup.length > 1) badges.push(`<span class="badge badge-danger">${o.isBranchLabel ? 'Branch dup' : 'Has dup'}</span>`);
-        if (o.statusMismatch) badges.push(`<span class="badge badge-blue">Status ≠ Billing</span>`);
-        if (!o.hasGps) badges.push(`<span class="badge badge-slate">No GPS</span>`);
-        if (o.verifiedVisitCount > 0) badges.push(`<span class="badge badge-success">✓ Verified (${o.verifiedVisitCount})</span>`);
-
-        const deltaStr =
-          o.metrics.momUnitPct !== null
-            ? `<span class="${o.metrics.momUnitPct < 0 ? 'text-danger' : 'text-success'} tabular"><strong>${o.metrics.momUnitPct > 0 ? '+' : ''}${o.metrics.momUnitPct}%</strong> MoM</span>`
-            : `<span class="muted">${o.metrics.lastBilledMonth ? `Last: ${fmtMonth(o.metrics.lastBilledMonth)}` : 'Never billed'}</span>`;
-
-        return `<button class="outlet-card${sel}" data-code="${esc(o.code)}">
-          <div class="oc-top">
-            <div>
-              <div class="oc-name">${esc(o.name)}</div>
-              <div class="oc-code">${esc(o.code)} · ${esc(o.type)} · ${esc(o.ownerName)}</div>
-            </div>
-            ${sparklineHtml(o.billingSeries)}
-          </div>
-          <div class="oc-metrics">
-            <span class="tabular"><strong>${fmtINR(o.metrics.julValue)}</strong> (${o.metrics.julUnits}u Jul)</span>
-            ${deltaStr}
-          </div>
-          <div class="oc-reason">${esc(o.priorityReason)}</div>
-          <div class="oc-badges">${badges.join('')}</div>
-        </button>`;
-      })
-      .join('');
-    listEl.querySelectorAll('.outlet-card').forEach((card) => {
-      card.addEventListener('click', () => openOutlet(card.dataset.code));
-    });
-  }
+  renderBeatList();
 
   // Follow-ups
   document.getElementById('fu-count-badge').textContent = openFUs;
@@ -3360,6 +3514,143 @@ async function loadBeat() {
       });
     });
   }
+}
+
+function getWeekPlanOverrides() {
+  try {
+    return JSON.parse(localStorage.getItem(WEEK_PLAN_KEY) || '{}');
+  } catch {
+    return {};
+  }
+}
+
+function setWeekPlanDay(bdmCode, outletCode, day) {
+  const all = getWeekPlanOverrides();
+  if (!all[bdmCode]) all[bdmCode] = {};
+  all[bdmCode][outletCode] = day;
+  try {
+    localStorage.setItem(WEEK_PLAN_KEY, JSON.stringify(all));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function renderBeatList() {
+  const data = state.beatData;
+  const listEl = document.getElementById('beat-list');
+  if (!data || data.outlets.length === 0) {
+    listEl.innerHTML = `<div class="loading-box">No outlets match this filter.</div>`;
+    return;
+  }
+
+  if (state.beatView === 'week') {
+    const overrides = getWeekPlanOverrides()[state.selectedBdm] || {};
+    const buckets = Object.fromEntries(WEEK_DAYS.map((d) => [d, []]));
+    // Auto-distribute top 30 priority outlets across Mon–Sat (~5/day) unless manually moved
+    data.outlets.forEach((o, idx) => {
+      const assigned = overrides[o.code] && buckets[overrides[o.code]] ? overrides[o.code] : WEEK_DAYS[idx % WEEK_DAYS.length];
+      if (buckets[assigned].length < 8 || overrides[o.code]) {
+        buckets[assigned].push(o);
+      }
+    });
+    listEl.innerHTML = `<div class="week-plan">
+      <div class="muted" style="font-size:11.5px;">Top priority counters auto-planned across Mon–Sat (saved locally). Change any shop's day below.</div>
+      ${WEEK_DAYS.map((day) => {
+        const items = buckets[day];
+        return `<div class="week-day">
+          <div class="week-day-head">
+            <strong>${day}</strong>
+            <span class="badge ${items.length > 6 ? 'badge-warn' : 'badge-slate'}">${items.length} stop${items.length === 1 ? '' : 's'}</span>
+          </div>
+          ${items.length === 0
+            ? '<div class="muted">No stops assigned.</div>'
+            : items.map((o) => `<div class="week-slot">
+                <button type="button" class="week-slot-main" data-code="${esc(o.code)}">
+                  <strong>${esc(o.name)}</strong>
+                  <span class="muted">${esc(o.code)} · ${esc(o.segment)} · ${fmtINR(o.metrics.julValue)}</span>
+                </button>
+                <select class="day-select" data-code="${esc(o.code)}" aria-label="Move ${esc(o.code)} to day">
+                  ${WEEK_DAYS.map((dOpt) => `<option value="${dOpt}"${dOpt === day ? ' selected' : ''}>${dOpt}</option>`).join('')}
+                </select>
+              </div>`).join('')}
+        </div>`;
+      }).join('')}
+    </div>`;
+
+    listEl.querySelectorAll('.week-slot-main').forEach((btn) => {
+      btn.addEventListener('click', () => openOutlet(btn.dataset.code));
+    });
+    listEl.querySelectorAll('.day-select').forEach((sel) => {
+      sel.addEventListener('change', () => {
+        setWeekPlanDay(state.selectedBdm, sel.dataset.code, sel.value);
+        showToast(`Moved ${sel.dataset.code} to ${sel.value}`);
+        renderBeatList();
+      });
+    });
+    return;
+  }
+
+  listEl.innerHTML = data.outlets
+    .map((o) => {
+      const sel = o.code === state.selectedOutletCode ? ' selected' : '';
+      const badges = [`<span class="badge ${segmentBadgeClass(o.segment)}">${esc(o.segment)}</span>`];
+      if (o.wallSharer) badges.push(`<span class="badge badge-warn">Wall-sharer (${o.nearbyCount})</span>`);
+      if (o.duplicateGroup.length > 1) badges.push(`<span class="badge badge-danger">${o.isBranchLabel ? 'Branch dup' : 'Has dup'}</span>`);
+      if (o.statusMismatch) badges.push(`<span class="badge badge-blue">Status ≠ Billing</span>`);
+      if (!o.hasGps) badges.push(`<span class="badge badge-slate">No GPS</span>`);
+      if (o.verifiedVisitCount > 0) badges.push(`<span class="badge badge-success">✓ Verified (${o.verifiedVisitCount})</span>`);
+
+      const deltaStr =
+        o.metrics.momUnitPct !== null
+          ? `<span class="${o.metrics.momUnitPct < 0 ? 'text-danger' : 'text-success'} tabular"><strong>${o.metrics.momUnitPct > 0 ? '+' : ''}${o.metrics.momUnitPct}%</strong> MoM</span>`
+          : `<span class="muted">${o.metrics.lastBilledMonth ? `Last: ${fmtMonth(o.metrics.lastBilledMonth)}` : 'Never billed'}</span>`;
+
+      return `<button class="outlet-card${sel}" data-code="${esc(o.code)}">
+        <div class="oc-top">
+          <div>
+            <div class="oc-name">${esc(o.name)}</div>
+            <div class="oc-code">${esc(o.code)} · ${esc(o.type)} · ${esc(o.ownerName)}</div>
+          </div>
+          ${sparklineHtml(o.billingSeries)}
+        </div>
+        <div class="oc-metrics">
+          <span class="tabular"><strong>${fmtINR(o.metrics.julValue)}</strong> (${o.metrics.julUnits}u Jul)</span>
+          ${deltaStr}
+        </div>
+        <div class="oc-reason">${esc(o.priorityReason)}</div>
+        <div class="oc-badges">${badges.join('')}</div>
+      </button>`;
+    })
+    .join('');
+  listEl.querySelectorAll('.outlet-card').forEach((card) => {
+    card.addEventListener('click', () => openOutlet(card.dataset.code));
+  });
+}
+
+function renderTimeAllocation(d) {
+  const wrap = document.getElementById('time-alloc-wrap');
+  if (!wrap || !Array.isArray(d.timeAllocation)) return;
+  const colorMap = {
+    'At Risk': '#dc2626',
+    'Dormant Bleeder': '#d97706',
+    Cooling: '#2563eb',
+    Healthy: '#059669',
+    'Never Billed': '#64748b',
+  };
+  wrap.innerHTML = d.timeAllocation
+    .map(
+      (row) => `<div class="alloc-row">
+        <div><strong>${esc(row.segment)}</strong><div class="muted">${row.outlets} outlets</div></div>
+        <div class="alloc-track" title="${row.visits} visits (${row.pctVisits}%)">
+          <div class="alloc-fill" style="width:${Math.max(2, row.pctVisits)}%;background:${colorMap[row.segment] || '#64748b'}"></div>
+        </div>
+        <div class="tabular" style="text-align:right;">
+          <strong>${row.visits.toLocaleString('en-IN')} visits (${row.pctVisits}%)</strong>
+          <span class="muted"> · ${row.hours} hrs</span>
+        </div>
+      </div>`
+    )
+    .join('');
 }
 
 // ===== OPEN OUTLET COUNTER WORKSPACE =====
@@ -3399,6 +3690,7 @@ async function openOutlet(code) {
     gpsDistanceM: nearby.hasGps ? 12 : null,
     disambiguationNote: '',
     ownerPresent: true,
+    supportAgreed: 'None needed',
     answers,
     notes: '',
   };
@@ -3555,6 +3847,19 @@ function renderCounterWorkspace() {
       <p class="muted" style="margin-bottom:10px;">Focus: ${esc(cl.focus)}</p>
       ${checklistHtml}
 
+      <div class="support-box">
+        <div class="step-title" style="margin-bottom:6px;">
+          <h4>Step 3 · What We Agreed to Do to Help</h4>
+          <span class="badge badge-blue">Shared on WhatsApp</span>
+        </div>
+        <div class="option-chips">
+          ${SUPPORT_OPTIONS.map(
+            (opt) =>
+              `<button type="button" class="opt-chip support-chip${session.supportAgreed === opt ? ' active' : ''}" data-support="${esc(opt)}">${esc(opt)}</button>`
+          ).join('')}
+        </div>
+      </div>
+
       <div style="margin-top:10px;">
         <label class="muted" for="visit-notes"><strong>Short counter note (optional)</strong></label>
         <textarea id="visit-notes" class="notes-area" placeholder="Any scheme commitment, landmark note, or competitor issue…">${esc(session.notes)}</textarea>
@@ -3698,6 +4003,13 @@ function renderCounterWorkspace() {
     });
   });
 
+  pane.querySelectorAll('.support-chip').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      session.supportAgreed = btn.dataset.support;
+      renderCounterWorkspace();
+    });
+  });
+
   const notesEl = pane.querySelector('#visit-notes');
   if (notesEl) notesEl.addEventListener('input', (e) => (session.notes = e.target.value));
 
@@ -3754,6 +4066,7 @@ async function submitVisit(shopStatus) {
           }))
         : [],
     notes: session.notes,
+    supportAgreed: shopStatus === 'open' ? session.supportAgreed : '',
     clientOfflineId,
   };
 
@@ -3864,6 +4177,13 @@ async function loadManager() {
 
   renderBillingBleedChart(d);
   renderClusterMap(d);
+  renderTimeAllocation(d);
+
+  const crossLoops = d.loopDetails.filter((l) => !l.sameTerritory).length;
+  const loopsSub = document.getElementById('loops-subtitle');
+  if (loopsSub) {
+    loopsSub.textContent = `${h.loopPairCount} (BDM, outlet) pairs hitting 13× at exact :00 — ${crossLoops} cross-territory`;
+  }
 
   // BDM Leaderboard
   document.getElementById('bdm-tbody').innerHTML = d.bdms
@@ -3918,7 +4238,7 @@ async function loadManager() {
             <span class="badge badge-success">${esc(v.verificationMethod)}</span>
           </div>
           <div class="muted" style="margin-top:2px;">${esc(v.bdmName)} (${esc(v.outletTown)}) · ${esc(new Date(v.submittedAt).toLocaleString('en-IN'))} · ${v.durationMins}m · ${v.visitMode === 'quick_exit' ? esc(v.shopStatus) : `${v.checklistDoneCount}/${v.checklistTotalCount} checklist`}</div>
-          ${v.orderUnits || v.collectionPromised || v.primaryBlocker ? `<div style="margin-top:4px;font-size:12px;">${v.primaryBlocker ? `Blocker: <strong>${esc(v.primaryBlocker)}</strong> ` : ''}${v.orderUnits ? `· Order: <strong>${v.orderUnits}u</strong> ` : ''}${v.collectionPromised ? `· Promised: <strong>${fmtINR(v.collectionPromised)}</strong>` : ''}</div>` : ''}
+          ${v.orderUnits || v.collectionPromised || v.primaryBlocker || v.supportAgreed ? `<div style="margin-top:4px;font-size:12px;">${v.primaryBlocker ? `Blocker: <strong>${esc(v.primaryBlocker)}</strong> ` : ''}${v.supportAgreed && v.supportAgreed !== 'None needed' ? `· Help: <strong>${esc(v.supportAgreed)}</strong> ` : ''}${v.orderUnits ? `· Order: <strong>${v.orderUnits}u</strong> ` : ''}${v.collectionPromised ? `· Promised: <strong>${fmtINR(v.collectionPromised)}</strong>` : ''}</div>` : ''}
         </div>`
       )
       .join('');

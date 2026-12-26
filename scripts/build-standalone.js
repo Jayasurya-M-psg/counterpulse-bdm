@@ -139,6 +139,9 @@ const browserBackendShim = `
       if (visit.primaryBlocker && visit.primaryBlocker !== 'None' && visit.primaryBlocker !== 'On track') {
         lines.push('• Key blocker noted: ' + visit.primaryBlocker);
       }
+      if (visit.supportAgreed && visit.supportAgreed !== 'None needed') {
+        lines.push('• Our support action: ' + visit.supportAgreed);
+      }
       if (visit.collectionPromised && visit.collectionPromised > 0) {
         lines.push('• Payment plan: ' + formatINRShort(visit.collectionPromised) + (visit.collectionDate ? ' by ' + visit.collectionDate : ''));
       }
@@ -190,6 +193,8 @@ const browserBackendShim = `
       };
       if (record.collectionPromised && record.collectionPromised > 0) {
         addFu('Collect ₹' + Math.round(record.collectionPromised).toLocaleString('en-IN') + ' promised payment', record.collectionDate || null);
+      } else if (record.supportAgreed && record.supportAgreed !== 'None needed') {
+        addFu('Deliver support: ' + record.supportAgreed, null);
       } else if (record.primaryBlocker && record.primaryBlocker !== 'None' && record.primaryBlocker !== 'On track') {
         addFu('Resolve blocker: ' + record.primaryBlocker, null);
       } else if (record.shopStatus !== 'open') {
@@ -484,6 +489,7 @@ const browserBackendShim = `
         checklistDoneCount: doneCount,
         checklistTotalCount: isQuickExit ? 0 : checklistDef.items.length,
         primaryBlocker,
+        supportAgreed: isQuickExit ? '' : (body.supportAgreed || '').trim(),
         orderUnits: Number.isFinite(orderUnits) && orderUnits > 0 ? orderUnits : null,
         orderValue: Number.isFinite(orderValue) && orderValue > 0 ? orderValue : null,
         collectionPromised: Number.isFinite(collectionPromised) && collectionPromised > 0 ? collectionPromised : null,
@@ -564,6 +570,7 @@ const browserBackendShim = `
         revenueAtRisk,
         bdms: data.bdmSummaries.map((b) => ({ ...b, newVerifiedVisits: verifiedCountByBdm.get(b.code) || 0 })),
         loopDetails: data.loopDetails,
+        timeAllocation: data.timeAllocation,
         duplicatePairs: data.duplicatePairs,
         statusMismatches,
         missingNames,

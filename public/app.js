@@ -199,6 +199,22 @@ async function init() {
   const syncLabel = document.getElementById('sync-label');
   syncLabel.textContent = state.meta.storeEngine.includes('sqlite') ? 'SQLite DB' : 'Local Store';
 
+  // Populate TN-wide business context strip on main BDM screen
+  const h = state.meta.hygiene;
+  const mt = state.meta.monthlyTotals;
+  if (h && mt && mt.length >= 6) {
+    document.getElementById('ctx-outlets').textContent = h.totalOutletRows;
+    document.getElementById('ctx-unique').textContent = h.uniqueOutlets;
+    document.getElementById('ctx-feb').textContent = mt[0].billingOutlets;
+    document.getElementById('ctx-jul').textContent = mt[5].billingOutlets;
+    document.getElementById('ctx-bdms').textContent = state.meta.bdms.length;
+    document.getElementById('ctx-high').textContent = h.highFlagLegacyVisits;
+    document.getElementById('ctx-loops').textContent = h.loopPairCount;
+    document.getElementById('ctx-pairs').textContent = h.nearbyPairsCount;
+  }
+  document.getElementById('ctx-open-manager').addEventListener('click', () => setMode('manager'));
+  document.getElementById('ctx-open-inspector').addEventListener('click', () => setMode('raw'));
+
   const bdmSelect = document.getElementById('bdm-select');
   bdmSelect.innerHTML = state.meta.bdms
     .map((b) => `<option value="${esc(b.code)}">${esc(b.code)} · ${esc(b.name)} (${esc(b.territory)})</option>`)
@@ -563,10 +579,10 @@ async function openOutlet(code) {
   state.outletDetail = detail;
   state.nearbyCandidates = nearby;
 
-  // Initialize a fresh check-in session with real timestamp & empty <=5 checklist state
+  // Initialize a fresh check-in session with honest PENDING items (BDM explicitly confirms each step)
   const answers = {};
   for (const item of detail.checklist.items) {
-    answers[item.id] = { id: item.id, status: 'done', value: item.options ? item.options[0] : '', amount: '', units: '', date: '' };
+    answers[item.id] = { id: item.id, status: 'pending', value: '', amount: '', units: '', date: '' };
   }
   state.checkInSession = {
     outletCode: code,
@@ -715,9 +731,20 @@ function renderCounterWorkspace() {
       .join('');
 
     const startedTime = new Date(session.checkInAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+    const completedSteps = cl.items.filter((i) => session.answers[i.id].status === 'done' || session.answers[i.id].status === 'blocker').length;
+    const roadmap = [
+      { label: '1. vs Last Month', done: session.answers[cl.items[0]?.id]?.status === 'done' || session.answers[cl.items[0]?.id]?.status === 'blocker' },
+      { label: '2. Stock & Blocker', done: session.answers[cl.items[2]?.id]?.status === 'done' || session.answers[cl.items[2]?.id]?.status === 'blocker' },
+      { label: '3. How We Help', done: Boolean(session.supportAgreed && session.supportAgreed !== 'None needed') },
+      { label: '4. Collect Owed', done: session.answers[cl.items[3]?.id]?.status === 'done' || session.answers[cl.items[3]?.id]?.status === 'blocker' },
+      { label: '5. Next Order', done: session.answers[cl.items[4]?.id]?.status === 'done' || session.answers[cl.items[4]?.id]?.status === 'blocker' },
+    ];
 
     tabBody = `
       ${savedBlock}
+      <div class="convo-roadmap" aria-label="Counter conversation steps">
+        ${roadmap.map((r) => `<span class="convo-step${r.done ? ' is-active' : ''}">${r.done ? '✓ ' : ''}${esc(r.label)}</span>`).join('')}
+      </div>
       <div class="brief-grid">
         <div class="brief-stat"><span>Jul 2026 Billing</span><strong>${fmtINR(o.metrics.julValue)}</strong><div class="muted">${o.metrics.julUnits} units (Jun: ${o.metrics.junUnits}u)</div></div>
         <div class="brief-stat"><span>MoM Change</span><strong class="${(o.metrics.momUnitPct ?? 0) < 0 ? 'text-danger' : 'text-success'}">${o.metrics.momUnitPct !== null ? `${o.metrics.momUnitPct > 0 ? '+' : ''}${o.metrics.momUnitPct}%` : '—'}</strong><div class="muted">Avg: ${o.metrics.avgUnits}u/mo</div></div>
@@ -725,13 +752,13 @@ function renderCounterWorkspace() {
         <div class="brief-stat"><span>Legacy Visits</span><strong>${o.visitStats.rawCount}</strong><div class="muted">${o.visitStats.flaggedCount} flagged (${o.visitStats.loopCount} loop)</div></div>
       </div>
 
-      ${billingBarSvg(o.billingSeries)}
+      <div class="counter-chart-wrap">${billingBarSvg(o.billingSeries)}</div>
       ${alerts.join('')}
       ${clusterHtml}
 
       <div class="step-title" style="margin-top:12px;">
-        <h4>Step 2 · ${esc(cl.label)} Checklist <span class="badge badge-blue">${cl.items.length} / 5 max items</span></h4>
-        <span class="muted">Started ${esc(startedTime)} · auto-timed</span>
+        <h4>Step 2 · ${esc(cl.label)} Checklist <span class="badge ${completedSteps === cl.items.length ? 'badge-success' : 'badge-blue'}">${completedSteps} / ${cl.items.length} confirmed (max 5)</span></h4>
+        <span class="muted">Started ${esc(startedTime)} · tap to confirm each</span>
       </div>
       <p class="muted" style="margin-bottom:10px;">Focus: ${esc(cl.focus)}</p>
       ${checklistHtml}

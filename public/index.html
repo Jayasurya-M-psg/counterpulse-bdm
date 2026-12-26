@@ -51,6 +51,21 @@
 
     <!-- ===================== BDM FIELD VIEW ===================== -->
     <section id="view-bdm" class="view active" aria-label="BDM Field Workspace">
+      <!-- Network-wide context bar echoing the brief's real business numbers -->
+      <div id="tn-context-bar" class="tn-context-bar">
+        <div class="tn-context-stats">
+          <span class="tn-pill"><strong>TN Network:</strong> <span id="ctx-outlets">820</span> outlets (<span id="ctx-unique">797</span> unique)</span>
+          <span class="tn-pill"><strong>Billing:</strong> <span id="ctx-feb">457</span> Feb &rarr; <span id="ctx-jul">279</span> Jul</span>
+          <span class="tn-pill"><strong>Team:</strong> <span id="ctx-bdms">12</span> BDMs</span>
+          <span class="tn-pill tn-pill-warn"><strong>Legacy Flags:</strong> <span id="ctx-high">536</span> high-risk &middot; <span id="ctx-loops">21</span> loops</span>
+          <span class="tn-pill tn-pill-blue"><strong>Wall-Sharers (&le;300m):</strong> <span id="ctx-pairs">75</span> pairs</span>
+        </div>
+        <div class="tn-context-actions">
+          <button type="button" class="tn-link-btn" id="ctx-open-manager">Manager Trust View &rarr;</button>
+          <button type="button" class="tn-link-btn" id="ctx-open-inspector">Row Inspector &rarr;</button>
+        </div>
+      </div>
+
       <div class="bdm-summary-strip">
         <div class="strip-card strip-primary">
           <span class="strip-label">My Territory</span>
@@ -381,6 +396,22 @@
       </div>
     </section>
   </main>
+
+  <!-- Clean compact footer summarizing project links -->
+  <footer class="app-footer">
+    <div class="app-footer-inner">
+      <span><strong>CounterPulse</strong> &middot; Tamil Nadu iPhone Distribution &middot; BDM-First Build</span>
+      <span class="footer-links">
+        <a href="https://github.com/Jayasurya-M-psg/counterpulse-bdm" target="_blank" rel="noopener">GitHub Repo</a>
+        <span>&middot;</span>
+        <a href="https://github.com/Jayasurya-M-psg/counterpulse-bdm/blob/main/README.md" target="_blank" rel="noopener">README</a>
+        <span>&middot;</span>
+        <a href="https://github.com/Jayasurya-M-psg/counterpulse-bdm/blob/main/AI-USAGE.md" target="_blank" rel="noopener">AI-USAGE.md</a>
+        <span>&middot;</span>
+        <a href="https://jayasurya-m-psg.github.io/counterpulse-bdm/" target="_blank" rel="noopener">Live Link</a>
+      </span>
+    </div>
+  </footer>
 
   <!-- Toast notification -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>

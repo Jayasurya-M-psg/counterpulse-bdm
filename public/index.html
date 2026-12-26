@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CounterPulse — BDM Field Companion &amp; Visit Trust Lens</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">CP</div>
+        <div class="brand-copy">
+          <h1>CounterPulse</h1>
+          <span class="brand-sub">TN iPhone Distribution · Field &amp; Trust</span>
+        </div>
+      </div>
+
+      <nav class="mode-switch" role="tablist" aria-label="Workspace mode">
+        <button id="tab-bdm" class="mode-btn active" role="tab" aria-selected="true" data-mode="bdm">
+          BDM Field App
+        </button>
+        <button id="tab-manager" class="mode-btn" role="tab" aria-selected="false" data-mode="manager">
+          Manager Trust View
+        </button>
+        <button id="tab-raw" class="mode-btn" role="tab" aria-selected="false" data-mode="raw">
+          Row Inspector
+        </button>
+      </nav>
+
+      <div class="topbar-right">
+        <div id="sync-indicator" class="sync-pill" title="Persistence status">
+          <span class="sync-dot"></span>
+          <span id="sync-label">Live DB</span>
+        </div>
+        <div class="bdm-picker-wrap">
+          <label for="bdm-select" class="sr-only">Active BDM</label>
+          <select id="bdm-select" class="bdm-select"></select>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell">
+    <!-- Offline Queue Banner -->
+    <div id="offline-banner" class="offline-banner hidden">
+      <span id="offline-banner-text"></span>
+      <button id="retry-sync-btn" class="btn btn-sm btn-outline">Sync now</button>
+    </div>
+
+    <!-- ===================== BDM FIELD VIEW ===================== -->
+    <section id="view-bdm" class="view active" aria-label="BDM Field Workspace">
+      <div class="bdm-summary-strip">
+        <div class="strip-card strip-primary">
+          <span class="strip-label">My Territory</span>
+          <strong id="bdm-hero-name">—</strong>
+          <small id="bdm-hero-meta">—</small>
+        </div>
+        <div class="strip-card">
+          <span class="strip-label">Billing in Jul</span>
+          <strong id="bdm-stat-active">—</strong>
+          <small id="bdm-stat-value">—</small>
+        </div>
+        <div class="strip-card">
+          <span class="strip-label">At Risk / Bleeders</span>
+          <strong id="bdm-stat-bleeders" class="text-danger">—</strong>
+          <small>Need visit first</small>
+        </div>
+        <div class="strip-card">
+          <span class="strip-label">Wall-Sharers (&le;300m)</span>
+          <strong id="bdm-stat-wall" class="text-warn">—</strong>
+          <small>Use 3-signal check-in</small>
+        </div>
+        <div class="strip-card">
+          <span class="strip-label">Verified Today</span>
+          <strong id="bdm-stat-verified" class="text-success">0</strong>
+          <small id="bdm-stat-followups">0 open actions</small>
+        </div>
+      </div>
+
+      <div class="bdm-layout">
+        <!-- Left column: Prioritized Beat Queue -->
+        <div class="beat-pane">
+          <div class="pane-head">
+            <div>
+              <h2>Today's Beat</h2>
+              <p class="muted">Sorted by real billing drop &amp; revenue — never stale master status</p>
+            </div>
+            <label class="toggle-inline" title="Hide likely OA0798–OA0820 duplicate rows from queue">
+              <input type="checkbox" id="dedup-toggle" />
+              <span>Deduplicate</span>
+            </label>
+          </div>
+
+          <div class="search-row">
+            <input id="beat-search" type="search" placeholder="Search code (OA0215), shop, owner, alias (Mdu)…" />
+          </div>
+
+          <div id="beat-filters" class="chip-row" role="tablist" aria-label="Filter outlets">
+            <button class="chip active" data-filter="all">All <span class="chip-count" id="cnt-all">0</span></button>
+            <button class="chip" data-filter="atrisk">At Risk <span class="chip-count" id="cnt-atrisk">0</span></button>
+            <button class="chip" data-filter="bleeders">Bleeders <span class="chip-count" id="cnt-bleeders">0</span></button>
+            <button class="chip" data-filter="wallsharers">Wall-Sharers <span class="chip-count" id="cnt-wallsharers">0</span></button>
+            <button class="chip" data-filter="duplicates">Duplicates <span class="chip-count" id="cnt-duplicates">0</span></button>
+            <button class="chip" data-filter="mismatch">Status Mismatch <span class="chip-count" id="cnt-mismatch">0</span></button>
+            <button class="chip" data-filter="nogps">No GPS <span class="chip-count" id="cnt-nogps">0</span></button>
+            <button class="chip" data-filter="pending">Pending Actions <span class="chip-count" id="cnt-pending">0</span></button>
+          </div>
+
+          <div id="beat-list" class="beat-list" aria-live="polite">
+            <div class="loading-box">Loading beat…</div>
+          </div>
+
+          <!-- Compact Follow-ups Card -->
+          <div class="followups-box">
+            <div class="box-head">
+              <h3>Open Follow-Ups</h3>
+              <span id="fu-count-badge" class="badge badge-slate">0</span>
+            </div>
+            <div id="followups-list" class="followups-list"></div>
+          </div>
+        </div>
+
+        <!-- Right column: Counter Briefing & Check-in / 5-Point Checklist -->
+        <aside id="counter-pane" class="counter-pane" aria-label="Selected outlet counter workspace">
+          <div class="empty-counter">
+            <div class="empty-icon" aria-hidden="true">↗</div>
+            <h3>Pick a counter from Today's Beat</h3>
+            <p class="muted">
+              See real 6-month billing vs last month, spot shared-wall neighbors, verify the exact shop, and complete the
+              type-specific <strong>5-item checklist</strong> in under 60 seconds.
+            </p>
+            <div class="story-shortcuts">
+              <span class="story-label">Quick demo rows:</span>
+              <button class="btn btn-sm btn-outline quick-open" data-code="OA0215">OA0215 (Mdu drop)</button>
+              <button class="btn btn-sm btn-outline quick-open" data-code="OA0169">OA0169 (dup + ghost loop)</button>
+              <button class="btn btn-sm btn-outline quick-open" data-code="OA0812">OA0812 (Branch ₹45L)</button>
+              <button class="btn btn-sm btn-outline quick-open" data-code="OA0011">OA0011 (Inactive? ₹53L)</button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ===================== MANAGER TRUST VIEW ===================== -->
+    <section id="view-manager" class="view" aria-label="Manager Trust and Coverage View">
+      <div class="mgr-header">
+        <div>
+          <h2>Manager Trust &amp; Coverage Lens</h2>
+          <p class="muted">
+            Separate view built on top of the BDM flow — exposes billing bleed, unreliable master records, ghost visit loops, and live verified check-ins.
+          </p>
+        </div>
+        <div class="mgr-header-actions">
+          <label class="toggle-inline">
+            <input type="checkbox" id="mgr-dedup-chart" />
+            <span>Deduplicate chart</span>
+          </label>
+          <span id="store-engine-pill" class="badge badge-blue">SQLite</span>
+        </div>
+      </div>
+
+      <div id="mgr-kpis" class="kpi-grid"></div>
+
+      <div class="mgr-grid-2">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h3>6-Month Billing Bleed (Feb–Jul 2026)</h3>
+              <p class="muted">Billing outlets fell sharply even while ₹ revenue held steadier</p>
+            </div>
+          </div>
+          <div id="billing-chart" class="chart-wrap"></div>
+          <div id="billing-table-wrap" class="mini-table-wrap"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h3>Shared-Wall GPS Clusters</h3>
+              <p class="muted">Outlets within 300m (including exact 0m duplicate pins)</p>
+            </div>
+            <select id="map-town-select" class="bdm-select bdm-select-sm"></select>
+          </div>
+          <div id="cluster-map" class="map-wrap"></div>
+          <div id="cluster-pairs" class="cluster-pairs"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h3>BDM Trust &amp; Coverage Leaderboard</h3>
+            <p class="muted">Click any BDM to filter the anomaly evidence table below</p>
+          </div>
+          <button id="reset-bdm-filter" class="btn btn-sm btn-outline hidden">Show all BDMs</button>
+        </div>
+        <div class="table-scroll">
+          <table class="data-table" id="bdm-table">
+            <thead>
+              <tr>
+                <th>BDM</th>
+                <th>Territory</th>
+                <th class="num">Assigned</th>
+                <th class="num">Billed Jul</th>
+                <th class="num">Bleeders</th>
+                <th class="num">Legacy Visits</th>
+                <th class="num">Loops (:00)</th>
+                <th class="num">Closed &ge;15m</th>
+                <th class="num">Cross-Terr</th>
+                <th class="num">Trust Score</th>
+                <th class="num">New Verified</th>
+              </tr>
+            </thead>
+            <tbody id="bdm-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="mgr-grid-2">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h3>Weekly Exact-Hour Template Loops</h3>
+              <p class="muted">21 (BDM, outlet) pairs hitting 13× at exact :00 — 20 cross-territory</p>
+            </div>
+          </div>
+          <div class="table-scroll max-340">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>BDM (Home)</th>
+                  <th>Outlet (Town)</th>
+                  <th class="num">Visits</th>
+                  <th class="num">Jul Billing</th>
+                  <th>Flag</th>
+                </tr>
+              </thead>
+              <tbody id="loops-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h3>Newly Logged Verified Visits</h3>
+              <p class="muted">Live submissions from BDM Field App (persisted immediately)</p>
+            </div>
+          </div>
+          <div id="verified-feed" class="verified-feed"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h3>Legacy Visit Anomaly Log</h3>
+            <p class="muted">Filterable evidence from the 5,904-row visit-log.csv</p>
+          </div>
+          <div id="flag-filters" class="chip-row chip-row-tight">
+            <button class="chip active" data-flag="all">All flagged</button>
+            <button class="chip" data-flag="WEEKLY_LOOP">Weekly Loop</button>
+            <button class="chip" data-flag="ODD_HOUR">Odd Hour</button>
+            <button class="chip" data-flag="CLOSED_LONG">Closed &ge;15m</button>
+            <button class="chip" data-flag="OWNER_NA_LONG">Owner N/A &ge;15m</button>
+            <button class="chip" data-flag="CROSS_TERRITORY">Cross-Territory</button>
+            <button class="chip" data-flag="OVERLAP">Time Overlap</button>
+            <button class="chip" data-flag="SUNDAY">Sunday</button>
+          </div>
+        </div>
+        <div class="table-scroll max-380">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Visit ID</th>
+                <th>BDM</th>
+                <th>Outlet</th>
+                <th>Date / Time</th>
+                <th class="num">Dur</th>
+                <th>Purpose / Remark</th>
+                <th>Trust Flags</th>
+              </tr>
+            </thead>
+            <tbody id="anomalies-tbody"></tbody>
+          </table>
+        </div>
+        <div id="anomalies-meta" class="table-foot muted"></div>
+      </div>
+
+      <div class="mgr-grid-2">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h3>Duplicate &amp; Branch Pairs (OA0798–OA0820)</h3>
+              <p class="muted">Flagged for review — never silently deleted</p>
+            </div>
+          </div>
+          <div class="table-scroll max-340">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Original</th>
+                  <th>Duplicate / Branch</th>
+                  <th>Town</th>
+                  <th class="num">Combined Jul</th>
+                  <th>Evidence</th>
+                </tr>
+              </thead>
+              <tbody id="dups-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h3>Master Status vs Reality Mismatches</h3>
+              <p class="muted">Stale master labels contradicted by July 2026 billing</p>
+            </div>
+          </div>
+          <div class="table-scroll max-340">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Outlet</th>
+                  <th>Master</th>
+                  <th class="num">Jul Units</th>
+                  <th class="num">Jul Value</th>
+                  <th>True Segment</th>
+                </tr>
+              </thead>
+              <tbody id="mismatch-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== ROW INSPECTOR VIEW ===================== -->
+    <section id="view-raw" class="view" aria-label="Single Row Data Inspector">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Raw CSV &harr; Normalized Row Inspector</h2>
+            <p class="muted">
+              Open any outlet code from the supplied CSVs to trace every raw line, data-cleaning transformation, duplicate link, billing reality, and trust audit flag.
+            </p>
+          </div>
+        </div>
+        <div class="inspector-controls">
+          <input id="inspector-code" type="text" placeholder="Enter Outlet Code (e.g. OA0812, OA0169, OA0011, OA0215)" value="OA0812" />
+          <button id="inspector-load-btn" class="btn btn-primary">Inspect Row</button>
+          <div class="inspector-presets">
+            <button class="btn btn-sm btn-outline preset-btn" data-code="OA0812">OA0812 (Madurai Branch)</button>
+            <button class="btn btn-sm btn-outline preset-btn" data-code="OA0169">OA0169 (Ghost Loop)</button>
+            <button class="btn btn-sm btn-outline preset-btn" data-code="OA0011">OA0011 (Inactive? ₹53L)</button>
+            <button class="btn btn-sm btn-outline preset-btn" data-code="OA0215">OA0215 (Mdu -65% Drop)</button>
+            <button class="btn btn-sm btn-outline preset-btn" data-code="OA0818">OA0818 (Cross-Terr Dup)</button>
+            <button class="btn btn-sm btn-outline preset-btn" data-code="OA0060">OA0060 (Blank Name)</button>
+          </div>
+        </div>
+        <div id="inspector-body" class="inspector-body"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Toast notification -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

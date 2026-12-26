@@ -1027,78 +1027,145 @@ body {
   box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25);
 }
 
-/* Network context strip (full TN picture on main BDM screen) */
-.tn-context-bar {
+/* Clean 4-column BDM summary strip */
+.bdm-summary-4 {
+  grid-template-columns: 1.5fr 1fr 1fr 1fr !important;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+/* Keep right-pane counter workspace airy & readable */
+.brief-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.brief-stat-clean {
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+.brief-stat-clean span {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.brief-stat-clean strong {
+  display: block;
+  font-size: 18px;
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+.brief-stat-clean small {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.pin-status-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
   flex-wrap: wrap;
-  background: #ffffff;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 8px 12px;
-  margin-bottom: 12px;
+  gap: 8px;
   font-size: 12px;
+  color: var(--muted);
+  margin: 6px 0 12px;
 }
-.tn-context-stats {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-.tn-pill {
-  background: #f1f5f9;
-  color: #334155;
-  padding: 3px 9px;
-  border-radius: 999px;
-  font-variant-numeric: tabular-nums;
-}
-.tn-pill-warn { background: #fef2f2; color: #991b1b; }
-.tn-pill-blue { background: #eff6ff; color: #1d4ed8; }
-.tn-context-actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.tn-link-btn {
-  border: 0;
-  background: transparent;
-  color: var(--primary);
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-  padding: 2px 4px;
-}
-.tn-link-btn:hover { text-decoration: underline; }
 
-/* 5-step conversation roadmap mirroring the brief */
-.convo-roadmap {
+.clean-checklist {
   display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.clean-cl-item {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: #fff;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.clean-cl-item.is-done { border-color: #6ee7b7; background: #f0fdf4; }
+.clean-cl-item.is-blocker { border-color: #fca5a5; background: #fef2f2; }
+.clean-cl-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.clean-cl-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+.clean-cl-inputs {
+  margin-top: 8px;
+  padding-left: 28px;
+}
+.clean-cl-inputs input {
+  padding: 6px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 7px;
+  font-size: 12.5px;
+  max-width: 170px;
+  margin-right: 6px;
+}
+.support-strip {
+  display: flex;
+  align-items: center;
   flex-wrap: wrap;
   gap: 6px;
-  margin: 8px 0 12px;
-}
-.convo-step {
-  font-size: 11px;
-  font-weight: 700;
-  padding: 4px 9px;
-  border-radius: 999px;
+  padding: 10px 12px;
   background: #f8fafc;
   border: 1px solid var(--border);
-  color: #475569;
+  border-radius: 10px;
+  margin-top: 12px;
 }
-.convo-step.is-active {
-  background: #ecfdf5;
-  border-color: #6ee7b7;
-  color: #065f46;
+.support-strip-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: #334155;
+  margin-right: 4px;
 }
 
-/* Keep outlet billing bar chart compact above the fold */
+.outlet-card-clean {
+  width: 100%;
+  text-align: left;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #fff;
+  padding: 10px 12px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.outlet-card-clean:hover { border-color: #93c5fd; }
+.outlet-card-clean.selected {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+  background: #f8fbff;
+}
+
+/* Keep outlet billing bar chart neat & compact */
 .counter-chart-wrap svg {
   width: 100%;
-  max-height: 150px;
+  max-height: 112px;
   display: block;
+}
+
+@media (max-width: 1040px) {
+  .bdm-summary-4 { grid-template-columns: repeat(2, 1fr) !important; }
+}
+@media (max-width: 640px) {
+  .brief-grid-3 { grid-template-columns: 1fr; }
+  .clean-cl-head { flex-direction: column; align-items: flex-start; }
+  .clean-cl-inputs { padding-left: 0; }
 }
 
 /* Clean footer */
@@ -1320,46 +1387,26 @@ body {
 
     <!-- ===================== BDM FIELD VIEW ===================== -->
     <section id="view-bdm" class="view active" aria-label="BDM Field Workspace">
-      <!-- Network-wide context bar echoing the brief's real business numbers -->
-      <div id="tn-context-bar" class="tn-context-bar">
-        <div class="tn-context-stats">
-          <span class="tn-pill"><strong>TN Network:</strong> <span id="ctx-outlets">820</span> outlets (<span id="ctx-unique">797</span> unique)</span>
-          <span class="tn-pill"><strong>Billing:</strong> <span id="ctx-feb">457</span> Feb &rarr; <span id="ctx-jul">279</span> Jul</span>
-          <span class="tn-pill"><strong>Team:</strong> <span id="ctx-bdms">12</span> BDMs</span>
-          <span class="tn-pill tn-pill-warn"><strong>Legacy Flags:</strong> <span id="ctx-high">536</span> high-risk &middot; <span id="ctx-loops">21</span> loops</span>
-          <span class="tn-pill tn-pill-blue"><strong>Wall-Sharers (&le;300m):</strong> <span id="ctx-pairs">75</span> pairs</span>
-        </div>
-        <div class="tn-context-actions">
-          <button type="button" class="tn-link-btn" id="ctx-open-manager">Manager Trust View &rarr;</button>
-          <button type="button" class="tn-link-btn" id="ctx-open-inspector">Row Inspector &rarr;</button>
-        </div>
-      </div>
-
-      <div class="bdm-summary-strip">
+      <div class="bdm-summary-strip bdm-summary-4">
         <div class="strip-card strip-primary">
-          <span class="strip-label">My Territory</span>
+          <span class="strip-label">Territory</span>
           <strong id="bdm-hero-name">—</strong>
           <small id="bdm-hero-meta">—</small>
         </div>
         <div class="strip-card">
-          <span class="strip-label">Billing in Jul</span>
+          <span class="strip-label">Billing (Jul)</span>
           <strong id="bdm-stat-active">—</strong>
           <small id="bdm-stat-value">—</small>
         </div>
         <div class="strip-card">
-          <span class="strip-label">At Risk / Bleeders</span>
+          <span class="strip-label">Need Visit First</span>
           <strong id="bdm-stat-bleeders" class="text-danger">—</strong>
-          <small>Need visit first</small>
-        </div>
-        <div class="strip-card">
-          <span class="strip-label">Wall-Sharers (&le;300m)</span>
-          <strong id="bdm-stat-wall" class="text-warn">—</strong>
-          <small>Use 3-signal check-in</small>
+          <small>At risk &amp; silent</small>
         </div>
         <div class="strip-card">
           <span class="strip-label">Verified Today</span>
           <strong id="bdm-stat-verified" class="text-success">0</strong>
-          <small id="bdm-stat-followups">0 open actions</small>
+          <small id="bdm-stat-followups">0 follow-ups</small>
         </div>
       </div>
 
@@ -1368,34 +1415,30 @@ body {
         <div class="beat-pane">
           <div class="pane-head">
             <div>
-              <h2>Weekly Beat &amp; Counter Queue</h2>
-              <p class="muted">Sorted by real billing drop &amp; revenue — never stale master status</p>
+              <h2>My Beat</h2>
+              <p class="muted">Sorted by billing risk</p>
             </div>
-            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <div style="display:flex;align-items:center;gap:8px;">
               <div class="mini-seg" role="tablist" aria-label="Beat layout">
                 <button type="button" id="beat-view-list" class="mini-seg-btn active">List</button>
-                <button type="button" id="beat-view-week" class="mini-seg-btn">Week Plan</button>
+                <button type="button" id="beat-view-week" class="mini-seg-btn">Week</button>
               </div>
-              <label class="toggle-inline" title="Hide likely OA0798–OA0820 duplicate rows from queue">
+              <label class="toggle-inline" title="Hide duplicate OA0798–OA0820 rows">
                 <input type="checkbox" id="dedup-toggle" />
-                <span>Deduplicate</span>
+                <span>Dedup</span>
               </label>
             </div>
           </div>
 
           <div class="search-row">
-            <input id="beat-search" type="search" placeholder="Search code (OA0215), shop, owner, alias (Mdu)…" />
+            <input id="beat-search" type="search" placeholder="Search shop, code, or owner…" />
           </div>
 
           <div id="beat-filters" class="chip-row" role="tablist" aria-label="Filter outlets">
             <button class="chip active" data-filter="all">All <span class="chip-count" id="cnt-all">0</span></button>
             <button class="chip" data-filter="atrisk">At Risk <span class="chip-count" id="cnt-atrisk">0</span></button>
-            <button class="chip" data-filter="bleeders">Bleeders <span class="chip-count" id="cnt-bleeders">0</span></button>
-            <button class="chip" data-filter="wallsharers">Wall-Sharers <span class="chip-count" id="cnt-wallsharers">0</span></button>
-            <button class="chip" data-filter="duplicates">Duplicates <span class="chip-count" id="cnt-duplicates">0</span></button>
-            <button class="chip" data-filter="mismatch">Status Mismatch <span class="chip-count" id="cnt-mismatch">0</span></button>
-            <button class="chip" data-filter="nogps">No GPS <span class="chip-count" id="cnt-nogps">0</span></button>
-            <button class="chip" data-filter="pending">Pending Actions <span class="chip-count" id="cnt-pending">0</span></button>
+            <button class="chip" data-filter="bleeders">Quiet <span class="chip-count" id="cnt-bleeders">0</span></button>
+            <button class="chip" data-filter="wallsharers">Shared Wall <span class="chip-count" id="cnt-wallsharers">0</span></button>
           </div>
 
           <div id="beat-list" class="beat-list" aria-live="polite">
@@ -1666,18 +1709,16 @@ body {
     </section>
   </main>
 
-  <!-- Clean compact footer summarizing project links -->
+  <!-- Clean minimal footer -->
   <footer class="app-footer">
     <div class="app-footer-inner">
-      <span><strong>CounterPulse</strong> &middot; Tamil Nadu iPhone Distribution &middot; BDM-First Build</span>
+      <span><strong>CounterPulse</strong> &middot; BDM Field Companion</span>
       <span class="footer-links">
-        <a href="https://github.com/Jayasurya-M-psg/counterpulse-bdm" target="_blank" rel="noopener">GitHub Repo</a>
+        <a href="https://github.com/Jayasurya-M-psg/counterpulse-bdm" target="_blank" rel="noopener">GitHub</a>
         <span>&middot;</span>
         <a href="https://github.com/Jayasurya-M-psg/counterpulse-bdm/blob/main/README.md" target="_blank" rel="noopener">README</a>
         <span>&middot;</span>
         <a href="https://github.com/Jayasurya-M-psg/counterpulse-bdm/blob/main/AI-USAGE.md" target="_blank" rel="noopener">AI-USAGE.md</a>
-        <span>&middot;</span>
-        <a href="https://jayasurya-m-psg.github.io/counterpulse-bdm/" target="_blank" rel="noopener">Live Link</a>
       </span>
     </div>
   </footer>
@@ -3446,22 +3487,6 @@ async function init() {
   const syncLabel = document.getElementById('sync-label');
   syncLabel.textContent = state.meta.storeEngine.includes('sqlite') ? 'SQLite DB' : 'Local Store';
 
-  // Populate TN-wide business context strip on main BDM screen
-  const h = state.meta.hygiene;
-  const mt = state.meta.monthlyTotals;
-  if (h && mt && mt.length >= 6) {
-    document.getElementById('ctx-outlets').textContent = h.totalOutletRows;
-    document.getElementById('ctx-unique').textContent = h.uniqueOutlets;
-    document.getElementById('ctx-feb').textContent = mt[0].billingOutlets;
-    document.getElementById('ctx-jul').textContent = mt[5].billingOutlets;
-    document.getElementById('ctx-bdms').textContent = state.meta.bdms.length;
-    document.getElementById('ctx-high').textContent = h.highFlagLegacyVisits;
-    document.getElementById('ctx-loops').textContent = h.loopPairCount;
-    document.getElementById('ctx-pairs').textContent = h.nearbyPairsCount;
-  }
-  document.getElementById('ctx-open-manager').addEventListener('click', () => setMode('manager'));
-  document.getElementById('ctx-open-inspector').addEventListener('click', () => setMode('raw'));
-
   const bdmSelect = document.getElementById('bdm-select');
   bdmSelect.innerHTML = state.meta.bdms
     .map((b) => `<option value="${esc(b.code)}">${esc(b.code)} · ${esc(b.name)} (${esc(b.territory)})</option>`)
@@ -3614,24 +3639,19 @@ async function loadBeat() {
   const b = data.bdm;
 
   document.getElementById('bdm-hero-name').textContent = `${b.name} · ${b.territory}`;
-  document.getElementById('bdm-hero-meta').textContent = `${b.code} · ${b.uniqueOutletsAssigned} unique (${b.outletsAssigned} rows) · Joined ${b.joined}`;
+  document.getElementById('bdm-hero-meta').textContent = `${b.uniqueOutletsAssigned} outlets · ${b.code}`;
   document.getElementById('bdm-stat-active').textContent = `${b.activeBillingJul} / ${b.outletsAssigned}`;
-  document.getElementById('bdm-stat-value').textContent = `${fmtINR(b.julValue)} in Jul '26`;
+  document.getElementById('bdm-stat-value').textContent = `${fmtINR(b.julValue)} in Jul`;
   document.getElementById('bdm-stat-bleeders').textContent = String(b.atRiskOrBleederCount);
-  document.getElementById('bdm-stat-wall').textContent = String(b.wallSharerCount);
   document.getElementById('bdm-stat-verified').textContent = String(b.newVerifiedVisits);
   const openFUs = data.followUps.filter((f) => f.status === 'open').length;
-  document.getElementById('bdm-stat-followups').textContent = `${openFUs} open action${openFUs === 1 ? '' : 's'}`;
+  document.getElementById('bdm-stat-followups').textContent = `${openFUs} follow-up${openFUs === 1 ? '' : 's'}`;
 
   const c = data.counts;
   document.getElementById('cnt-all').textContent = c.all;
   document.getElementById('cnt-atrisk').textContent = c.atRisk;
   document.getElementById('cnt-bleeders').textContent = c.bleeders;
   document.getElementById('cnt-wallsharers').textContent = c.wallSharers;
-  document.getElementById('cnt-duplicates').textContent = c.duplicates;
-  document.getElementById('cnt-mismatch').textContent = c.mismatch;
-  document.getElementById('cnt-nogps').textContent = c.noGps;
-  document.getElementById('cnt-pending').textContent = c.pendingActions;
 
   renderBeatList();
 
@@ -3745,36 +3765,36 @@ function renderBeatList() {
   listEl.innerHTML = data.outlets
     .map((o) => {
       const sel = o.code === state.selectedOutletCode ? ' selected' : '';
-      const badges = [`<span class="badge ${segmentBadgeClass(o.segment)}">${esc(o.segment)}</span>`];
-      if (o.wallSharer) badges.push(`<span class="badge badge-warn">Wall-sharer (${o.nearbyCount})</span>`);
-      if (o.duplicateGroup.length > 1) badges.push(`<span class="badge badge-danger">${o.isBranchLabel ? 'Branch dup' : 'Has dup'}</span>`);
-      if (o.statusMismatch) badges.push(`<span class="badge badge-blue">Status ≠ Billing</span>`);
-      if (!o.hasGps) badges.push(`<span class="badge badge-slate">No GPS</span>`);
-      if (o.verifiedVisitCount > 0) badges.push(`<span class="badge badge-success">✓ Verified (${o.verifiedVisitCount})</span>`);
+      const flags = [];
+      if (o.wallSharer) flags.push(`<span class="badge badge-warn">Shared wall</span>`);
+      if (o.duplicateGroup.length > 1) flags.push(`<span class="badge badge-danger">${o.isBranchLabel ? 'Branch' : 'Dup'}</span>`);
+      if (o.verifiedVisitCount > 0) flags.push(`<span class="badge badge-success">✓ Visited</span>`);
 
       const deltaStr =
         o.metrics.momUnitPct !== null
-          ? `<span class="${o.metrics.momUnitPct < 0 ? 'text-danger' : 'text-success'} tabular"><strong>${o.metrics.momUnitPct > 0 ? '+' : ''}${o.metrics.momUnitPct}%</strong> MoM</span>`
-          : `<span class="muted">${o.metrics.lastBilledMonth ? `Last: ${fmtMonth(o.metrics.lastBilledMonth)}` : 'Never billed'}</span>`;
+          ? `<span class="${o.metrics.momUnitPct < 0 ? 'text-danger' : 'text-success'} tabular"><strong>${o.metrics.momUnitPct > 0 ? '+' : ''}${o.metrics.momUnitPct}%</strong></span>`
+          : `<span class="muted">${o.metrics.lastBilledMonth ? fmtMonth(o.metrics.lastBilledMonth) : 'No billing'}</span>`;
 
-      return `<button class="outlet-card${sel}" data-code="${esc(o.code)}">
+      return `<button class="outlet-card-clean${sel}" data-code="${esc(o.code)}">
         <div class="oc-top">
-          <div>
+          <div style="min-width:0;">
             <div class="oc-name">${esc(o.name)}</div>
-            <div class="oc-code">${esc(o.code)} · ${esc(o.type)} · ${esc(o.ownerName)}</div>
+            <div class="oc-code">${esc(o.code)} · ${esc(o.type)}</div>
           </div>
           ${sparklineHtml(o.billingSeries)}
         </div>
-        <div class="oc-metrics">
-          <span class="tabular"><strong>${fmtINR(o.metrics.julValue)}</strong> (${o.metrics.julUnits}u Jul)</span>
+        <div class="oc-metrics" style="margin-top:6px;">
+          <span class="tabular"><strong>${fmtINR(o.metrics.julValue)}</strong> <span class="muted">(${o.metrics.julUnits}u)</span></span>
           ${deltaStr}
         </div>
-        <div class="oc-reason">${esc(o.priorityReason)}</div>
-        <div class="oc-badges">${badges.join('')}</div>
+        <div class="oc-badges" style="margin-top:6px;">
+          <span class="badge ${segmentBadgeClass(o.segment)}">${esc(o.segment)}</span>
+          ${flags.join('')}
+        </div>
       </button>`;
     })
     .join('');
-  listEl.querySelectorAll('.outlet-card').forEach((card) => {
+  listEl.querySelectorAll('.outlet-card-clean').forEach((card) => {
     card.addEventListener('click', () => openOutlet(card.dataset.code));
   });
 }
@@ -3812,7 +3832,7 @@ async function openOutlet(code) {
   state.outletTab = 'visit';
 
   // Highlight in beat list
-  document.querySelectorAll('.outlet-card').forEach((el) => {
+  document.querySelectorAll('.outlet-card-clean').forEach((el) => {
     el.classList.toggle('selected', el.dataset.code === code);
   });
 
@@ -3863,22 +3883,16 @@ function renderCounterWorkspace() {
 
   const alerts = [];
   if (o.statusMismatch) {
-    alerts.push(`<div class="alert-box alert-danger"><strong>Stale Master Status Caught:</strong> ${esc(o.statusMismatchNote)} (raw CSV status: <code>${esc(o.masterStatus)}</code>).</div>`);
+    alerts.push(`<div class="alert-box alert-danger"><strong>Status mismatch:</strong> ${esc(o.statusMismatchNote)}</div>`);
   }
   if (d.duplicatePeers.length > 0) {
     const links = d.duplicatePeers
-      .map(
-        (p) =>
-          `<button class="btn btn-sm btn-outline jump-outlet" data-code="${esc(p.code)}">Open ${esc(p.code)} (${fmtINR(p.julValue)} Jul)</button>`
-      )
+      .map((p) => `<button class="btn btn-sm btn-outline jump-outlet" data-code="${esc(p.code)}">Open ${esc(p.code)} (${fmtINR(p.julValue)})</button>`)
       .join(' ');
-    alerts.push(`<div class="alert-box alert-warn"><strong>Possible Duplicate / Branch Record:</strong> Shares identity/GPS with ${d.duplicatePeers.map((p) => `<code>${esc(p.code)} ${esc(p.name)}</code>`).join(', ')}. ${links}</div>`);
-  }
-  if (!o.hasGps) {
-    alerts.push(`<div class="alert-box alert-blue"><strong>No GPS in Master Data:</strong> Confirm this visit using owner name (${esc(o.ownerName)}) and recent billing amount instead of geofencing.</div>`);
+    alerts.push(`<div class="alert-box alert-warn"><strong>Linked duplicate / branch:</strong> ${d.duplicatePeers.map((p) => `<code>${esc(p.code)}</code> ${esc(p.name)}`).join(', ')} &nbsp; ${links}</div>`);
   }
   if (o.visitStats.loopCount >= 5) {
-    alerts.push(`<div class="alert-box alert-danger"><strong>Legacy Ghost-Loop Warning:</strong> ${o.visitStats.loopCount} prior visits to this shop match an exact-hour (<code>:00</code>) weekly template loop (${o.visitStats.crossTerritoryCount} cross-territory).</div>`);
+    alerts.push(`<div class="alert-box alert-danger"><strong>Trust alert:</strong> ${o.visitStats.loopCount} prior visits match an exact-hour <code>:00</code> template loop.</div>`);
   }
 
   let tabBody = '';
@@ -3899,12 +3913,11 @@ function renderCounterWorkspace() {
       : '';
 
     const clusterHtml = state.nearbyCandidates.hasGps && state.nearbyCandidates.candidates.length > 1
-      ? `<div class="step-card">
+      ? `<div class="step-card" style="margin-bottom:12px;">
           <div class="step-title">
-            <h4>Step 1 · Confirm exact counter (Shared-Wall Picker &le;500m)</h4>
-            <span class="badge badge-warn">${state.nearbyCandidates.candidates.length} nearby shops</span>
+            <h4>Confirm exact shop (&le;500m)</h4>
+            <span class="badge badge-warn">${state.nearbyCandidates.candidates.length} nearby</span>
           </div>
-          <p class="muted">GPS alone cannot separate shops sharing a wall or pin. Tap the exact shop you are standing inside:</p>
           <div class="cluster-list">
             ${state.nearbyCandidates.candidates
               .slice(0, 6)
@@ -3912,36 +3925,26 @@ function renderCounterWorkspace() {
                 (c) => `<div class="cluster-item${c.code === o.code ? ' active' : ''}" data-pick-code="${esc(c.code)}">
                   <div>
                     <strong>${esc(c.code)} · ${esc(c.name)}</strong>
-                    <div class="muted">${esc(c.ownerName)} · ${esc(c.type)} · ${esc(c.creditLabel)}</div>
+                    <div class="muted">${esc(c.ownerName)} · ${esc(c.creditLabel)}</div>
                   </div>
                   <div style="text-align:right">
                     <span class="badge ${c.samePin ? 'badge-danger' : 'badge-slate'}">${c.distanceM === 0 ? '0m (Same Pin)' : `${c.distanceM}m`}</span>
-                    <div class="muted tabular" style="margin-top:2px;">Jul: ${fmtINR(c.julValue)}</div>
+                    <div class="muted tabular" style="margin-top:2px;">${fmtINR(c.julValue)}</div>
                   </div>
                 </div>`
               )
               .join('')}
           </div>
         </div>`
-      : `<div class="step-card">
-          <div class="step-title">
-            <h4>Step 1 · Counter Identity Verification</h4>
-            <span class="badge ${o.hasGps ? 'badge-success' : 'badge-blue'}">${o.hasGps ? 'Clear GPS pin' : 'No GPS · Owner confirm'}</span>
-          </div>
-          <p class="muted">
-            ${o.hasGps
-              ? 'No other outlets sit within 500m. Check-in timestamp captured automatically by server when you opened this counter.'
-              : `No coordinates exist for ${esc(o.code)}. Confirm with owner ${esc(o.ownerName)} or add a counter landmark note below.`}
-          </p>
-        </div>`;
+      : '';
 
-    const checklistHtml = cl.items
+    const checklistHtml = `<div class="clean-checklist">${cl.items
       .map((item, idx) => {
         const ans = session.answers[item.id];
         const statusCls = ans.status === 'done' ? 'is-done' : ans.status === 'blocker' ? 'is-blocker' : '';
         let inputHtml = '';
         if (item.inputType === 'choice' && item.options) {
-          inputHtml = `<div class="cl-inputs"><div class="option-chips">
+          inputHtml = `<div class="clean-cl-inputs"><div class="option-chips">
             ${item.options
               .map(
                 (opt) =>
@@ -3950,91 +3953,76 @@ function renderCounterWorkspace() {
               .join('')}
           </div></div>`;
         } else if (item.inputType === 'amount_date') {
-          inputHtml = `<div class="cl-inputs">
-            <input type="number" min="0" step="1000" placeholder="Promised ₹ amount" data-field="amount" data-item="${esc(item.id)}" value="${esc(ans.amount)}" />
+          inputHtml = `<div class="clean-cl-inputs">
+            <input type="number" min="0" step="1000" placeholder="₹ Promised" data-field="amount" data-item="${esc(item.id)}" value="${esc(ans.amount)}" />
             <input type="date" data-field="date" data-item="${esc(item.id)}" value="${esc(ans.date)}" />
           </div>`;
         } else if (item.inputType === 'units_value') {
-          inputHtml = `<div class="cl-inputs">
-            <input type="number" min="0" step="1" placeholder="Next order units" data-field="units" data-item="${esc(item.id)}" value="${esc(ans.units)}" />
-            <input type="number" min="0" step="1000" placeholder="Est. value (₹)" data-field="amount" data-item="${esc(item.id)}" value="${esc(ans.amount)}" />
+          inputHtml = `<div class="clean-cl-inputs">
+            <input type="number" min="0" step="1" placeholder="Units" data-field="units" data-item="${esc(item.id)}" value="${esc(ans.units)}" />
+            <input type="number" min="0" step="1000" placeholder="₹ Value" data-field="amount" data-item="${esc(item.id)}" value="${esc(ans.amount)}" />
           </div>`;
         }
-        return `<div class="checklist-item ${statusCls}">
-          <div class="cl-top">
-            <div>
-              <div><span class="cl-index">${idx + 1}</span><strong>${esc(item.title)}</strong> <span class="badge badge-slate">${esc(item.category)}</span></div>
-              <div class="muted" style="margin-top:2px;padding-left:28px;">${esc(item.prompt)}</div>
-            </div>
+        return `<div class="clean-cl-item ${statusCls}">
+          <div class="clean-cl-head">
+            <div class="clean-cl-title"><span class="cl-index">${idx + 1}</span><span>${esc(item.title)}</span></div>
             <div class="cl-status-group">
               <button type="button" class="cl-pill done${ans.status === 'done' ? ' active' : ''}" data-item="${esc(item.id)}" data-status="done">Done</button>
-              <button type="button" class="cl-pill blocker${ans.status === 'blocker' ? ' active' : ''}" data-item="${esc(item.id)}" data-status="blocker">Blocker</button>
+              <button type="button" class="cl-pill blocker${ans.status === 'blocker' ? ' active' : ''}" data-item="${esc(item.id)}" data-status="blocker">Issue</button>
               <button type="button" class="cl-pill skipped${ans.status === 'skipped' ? ' active' : ''}" data-item="${esc(item.id)}" data-status="skipped">Skip</button>
             </div>
           </div>
           ${inputHtml}
         </div>`;
       })
-      .join('');
+      .join('')}</div>`;
 
     const startedTime = new Date(session.checkInAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
     const completedSteps = cl.items.filter((i) => session.answers[i.id].status === 'done' || session.answers[i.id].status === 'blocker').length;
-    const roadmap = [
-      { label: '1. vs Last Month', done: session.answers[cl.items[0]?.id]?.status === 'done' || session.answers[cl.items[0]?.id]?.status === 'blocker' },
-      { label: '2. Stock & Blocker', done: session.answers[cl.items[2]?.id]?.status === 'done' || session.answers[cl.items[2]?.id]?.status === 'blocker' },
-      { label: '3. How We Help', done: Boolean(session.supportAgreed && session.supportAgreed !== 'None needed') },
-      { label: '4. Collect Owed', done: session.answers[cl.items[3]?.id]?.status === 'done' || session.answers[cl.items[3]?.id]?.status === 'blocker' },
-      { label: '5. Next Order', done: session.answers[cl.items[4]?.id]?.status === 'done' || session.answers[cl.items[4]?.id]?.status === 'blocker' },
-    ];
+    const pinBadge = o.hasGps
+      ? state.nearbyCandidates.candidates.length > 1
+        ? `<span class="badge badge-warn">Shared-wall zone</span>`
+        : `<span class="badge badge-success">✓ Clear GPS pin</span>`
+      : `<span class="badge badge-blue">No GPS · Owner confirm</span>`;
 
     tabBody = `
       ${savedBlock}
-      <div class="convo-roadmap" aria-label="Counter conversation steps">
-        ${roadmap.map((r) => `<span class="convo-step${r.done ? ' is-active' : ''}">${r.done ? '✓ ' : ''}${esc(r.label)}</span>`).join('')}
-      </div>
-      <div class="brief-grid">
-        <div class="brief-stat"><span>Jul 2026 Billing</span><strong>${fmtINR(o.metrics.julValue)}</strong><div class="muted">${o.metrics.julUnits} units (Jun: ${o.metrics.junUnits}u)</div></div>
-        <div class="brief-stat"><span>MoM Change</span><strong class="${(o.metrics.momUnitPct ?? 0) < 0 ? 'text-danger' : 'text-success'}">${o.metrics.momUnitPct !== null ? `${o.metrics.momUnitPct > 0 ? '+' : ''}${o.metrics.momUnitPct}%` : '—'}</strong><div class="muted">Avg: ${o.metrics.avgUnits}u/mo</div></div>
-        <div class="brief-stat"><span>Credit Terms</span><strong>${esc(o.creditLabel)}</strong><div class="muted">Onboarded ${esc(o.onboarded)}</div></div>
-        <div class="brief-stat"><span>Legacy Visits</span><strong>${o.visitStats.rawCount}</strong><div class="muted">${o.visitStats.flaggedCount} flagged (${o.visitStats.loopCount} loop)</div></div>
+      <div class="brief-grid-3">
+        <div class="brief-stat-clean"><span>Jul Billing</span><strong>${fmtINR(o.metrics.julValue)}</strong><small>${o.metrics.julUnits}u (Jun: ${o.metrics.junUnits}u)</small></div>
+        <div class="brief-stat-clean"><span>vs Last Month</span><strong class="${(o.metrics.momUnitPct ?? 0) < 0 ? 'text-danger' : 'text-success'}">${o.metrics.momUnitPct !== null ? `${o.metrics.momUnitPct > 0 ? '+' : ''}${o.metrics.momUnitPct}%` : '—'}</strong><small>Avg ${o.metrics.avgUnits}u/mo</small></div>
+        <div class="brief-stat-clean"><span>Credit Terms</span><strong>${esc(o.creditLabel)}</strong><small>${o.visitStats.flaggedCount ? `${o.visitStats.flaggedCount} flagged legacy` : 'Clean log'}</small></div>
       </div>
 
-      <div class="counter-chart-wrap">${billingBarSvg(o.billingSeries)}</div>
+      <div class="counter-chart-wrap">${billingBarSvg(o.billingSeries, 112)}</div>
+      <div class="pin-status-row">
+        <span>${pinBadge}</span>
+        <span>Started ${esc(startedTime)} · <strong>${completedSteps}/${cl.items.length}</strong> done</span>
+      </div>
       ${alerts.join('')}
       ${clusterHtml}
 
-      <div class="step-title" style="margin-top:12px;">
-        <h4>Step 2 · ${esc(cl.label)} Checklist <span class="badge ${completedSteps === cl.items.length ? 'badge-success' : 'badge-blue'}">${completedSteps} / ${cl.items.length} confirmed (max 5)</span></h4>
-        <span class="muted">Started ${esc(startedTime)} · tap to confirm each</span>
+      <div class="step-title" style="margin-bottom:8px;">
+        <h4>${esc(cl.label)} Checklist</h4>
+        <span class="badge badge-slate">Max 5 items</span>
       </div>
-      <p class="muted" style="margin-bottom:10px;">Focus: ${esc(cl.focus)}</p>
       ${checklistHtml}
 
-      <div class="support-box">
-        <div class="step-title" style="margin-bottom:6px;">
-          <h4>Step 3 · What We Agreed to Do to Help</h4>
-          <span class="badge badge-blue">Shared on WhatsApp</span>
-        </div>
-        <div class="option-chips">
-          ${SUPPORT_OPTIONS.map(
-            (opt) =>
-              `<button type="button" class="opt-chip support-chip${session.supportAgreed === opt ? ' active' : ''}" data-support="${esc(opt)}">${esc(opt)}</button>`
-          ).join('')}
-        </div>
+      <div class="support-strip">
+        <span class="support-strip-label">How we'll help:</span>
+        ${SUPPORT_OPTIONS.map(
+          (opt) =>
+            `<button type="button" class="opt-chip support-chip${session.supportAgreed === opt ? ' active' : ''}" data-support="${esc(opt)}">${esc(opt)}</button>`
+        ).join('')}
       </div>
 
-      <div style="margin-top:10px;">
-        <label class="muted" for="visit-notes"><strong>Short counter note (optional)</strong></label>
-        <textarea id="visit-notes" class="notes-area" placeholder="Any scheme commitment, landmark note, or competitor issue…">${esc(session.notes)}</textarea>
-      </div>
+      <textarea id="visit-notes" class="notes-area" style="min-height:54px;margin-top:10px;" placeholder="Optional note…">${esc(session.notes)}</textarea>
 
       <div class="quick-exit-bar">
         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-          <span class="muted">Can't meet? 1-tap honest log (0m):</span>
-          <button id="quick-closed-btn" class="btn btn-sm btn-ghost-danger">Shop Closed</button>
-          <button id="quick-owner-na-btn" class="btn btn-sm btn-outline">Owner N/A</button>
+          <button id="quick-closed-btn" class="btn btn-sm btn-ghost-danger">Shop Closed (0m)</button>
+          <button id="quick-owner-na-btn" class="btn btn-sm btn-outline">Owner N/A (0m)</button>
         </div>
-        <button id="submit-visit-btn" class="btn btn-primary">Complete Verified Visit</button>
+        <button id="submit-visit-btn" class="btn btn-primary">Complete Visit</button>
       </div>
     `;
   } else if (state.outletTab === 'history') {

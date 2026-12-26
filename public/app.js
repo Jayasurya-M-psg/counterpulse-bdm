@@ -199,22 +199,6 @@ async function init() {
   const syncLabel = document.getElementById('sync-label');
   syncLabel.textContent = state.meta.storeEngine.includes('sqlite') ? 'SQLite DB' : 'Local Store';
 
-  // Populate TN-wide business context strip on main BDM screen
-  const h = state.meta.hygiene;
-  const mt = state.meta.monthlyTotals;
-  if (h && mt && mt.length >= 6) {
-    document.getElementById('ctx-outlets').textContent = h.totalOutletRows;
-    document.getElementById('ctx-unique').textContent = h.uniqueOutlets;
-    document.getElementById('ctx-feb').textContent = mt[0].billingOutlets;
-    document.getElementById('ctx-jul').textContent = mt[5].billingOutlets;
-    document.getElementById('ctx-bdms').textContent = state.meta.bdms.length;
-    document.getElementById('ctx-high').textContent = h.highFlagLegacyVisits;
-    document.getElementById('ctx-loops').textContent = h.loopPairCount;
-    document.getElementById('ctx-pairs').textContent = h.nearbyPairsCount;
-  }
-  document.getElementById('ctx-open-manager').addEventListener('click', () => setMode('manager'));
-  document.getElementById('ctx-open-inspector').addEventListener('click', () => setMode('raw'));
-
   const bdmSelect = document.getElementById('bdm-select');
   bdmSelect.innerHTML = state.meta.bdms
     .map((b) => `<option value="${esc(b.code)}">${esc(b.code)} · ${esc(b.name)} (${esc(b.territory)})</option>`)
@@ -367,24 +351,19 @@ async function loadBeat() {
   const b = data.bdm;
 
   document.getElementById('bdm-hero-name').textContent = `${b.name} · ${b.territory}`;
-  document.getElementById('bdm-hero-meta').textContent = `${b.code} · ${b.uniqueOutletsAssigned} unique (${b.outletsAssigned} rows) · Joined ${b.joined}`;
+  document.getElementById('bdm-hero-meta').textContent = `${b.uniqueOutletsAssigned} outlets · ${b.code}`;
   document.getElementById('bdm-stat-active').textContent = `${b.activeBillingJul} / ${b.outletsAssigned}`;
-  document.getElementById('bdm-stat-value').textContent = `${fmtINR(b.julValue)} in Jul '26`;
+  document.getElementById('bdm-stat-value').textContent = `${fmtINR(b.julValue)} in Jul`;
   document.getElementById('bdm-stat-bleeders').textContent = String(b.atRiskOrBleederCount);
-  document.getElementById('bdm-stat-wall').textContent = String(b.wallSharerCount);
   document.getElementById('bdm-stat-verified').textContent = String(b.newVerifiedVisits);
   const openFUs = data.followUps.filter((f) => f.status === 'open').length;
-  document.getElementById('bdm-stat-followups').textContent = `${openFUs} open action${openFUs === 1 ? '' : 's'}`;
+  document.getElementById('bdm-stat-followups').textContent = `${openFUs} follow-up${openFUs === 1 ? '' : 's'}`;
 
   const c = data.counts;
   document.getElementById('cnt-all').textContent = c.all;
   document.getElementById('cnt-atrisk').textContent = c.atRisk;
   document.getElementById('cnt-bleeders').textContent = c.bleeders;
   document.getElementById('cnt-wallsharers').textContent = c.wallSharers;
-  document.getElementById('cnt-duplicates').textContent = c.duplicates;
-  document.getElementById('cnt-mismatch').textContent = c.mismatch;
-  document.getElementById('cnt-nogps').textContent = c.noGps;
-  document.getElementById('cnt-pending').textContent = c.pendingActions;
 
   renderBeatList();
 
@@ -498,36 +477,36 @@ function renderBeatList() {
   listEl.innerHTML = data.outlets
     .map((o) => {
       const sel = o.code === state.selectedOutletCode ? ' selected' : '';
-      const badges = [`<span class="badge ${segmentBadgeClass(o.segment)}">${esc(o.segment)}</span>`];
-      if (o.wallSharer) badges.push(`<span class="badge badge-warn">Wall-sharer (${o.nearbyCount})</span>`);
-      if (o.duplicateGroup.length > 1) badges.push(`<span class="badge badge-danger">${o.isBranchLabel ? 'Branch dup' : 'Has dup'}</span>`);
-      if (o.statusMismatch) badges.push(`<span class="badge badge-blue">Status ≠ Billing</span>`);
-      if (!o.hasGps) badges.push(`<span class="badge badge-slate">No GPS</span>`);
-      if (o.verifiedVisitCount > 0) badges.push(`<span class="badge badge-success">✓ Verified (${o.verifiedVisitCount})</span>`);
+      const flags = [];
+      if (o.wallSharer) flags.push(`<span class="badge badge-warn">Shared wall</span>`);
+      if (o.duplicateGroup.length > 1) flags.push(`<span class="badge badge-danger">${o.isBranchLabel ? 'Branch' : 'Dup'}</span>`);
+      if (o.verifiedVisitCount > 0) flags.push(`<span class="badge badge-success">✓ Visited</span>`);
 
       const deltaStr =
         o.metrics.momUnitPct !== null
-          ? `<span class="${o.metrics.momUnitPct < 0 ? 'text-danger' : 'text-success'} tabular"><strong>${o.metrics.momUnitPct > 0 ? '+' : ''}${o.metrics.momUnitPct}%</strong> MoM</span>`
-          : `<span class="muted">${o.metrics.lastBilledMonth ? `Last: ${fmtMonth(o.metrics.lastBilledMonth)}` : 'Never billed'}</span>`;
+          ? `<span class="${o.metrics.momUnitPct < 0 ? 'text-danger' : 'text-success'} tabular"><strong>${o.metrics.momUnitPct > 0 ? '+' : ''}${o.metrics.momUnitPct}%</strong></span>`
+          : `<span class="muted">${o.metrics.lastBilledMonth ? fmtMonth(o.metrics.lastBilledMonth) : 'No billing'}</span>`;
 
-      return `<button class="outlet-card${sel}" data-code="${esc(o.code)}">
+      return `<button class="outlet-card-clean${sel}" data-code="${esc(o.code)}">
         <div class="oc-top">
-          <div>
+          <div style="min-width:0;">
             <div class="oc-name">${esc(o.name)}</div>
-            <div class="oc-code">${esc(o.code)} · ${esc(o.type)} · ${esc(o.ownerName)}</div>
+            <div class="oc-code">${esc(o.code)} · ${esc(o.type)}</div>
           </div>
           ${sparklineHtml(o.billingSeries)}
         </div>
-        <div class="oc-metrics">
-          <span class="tabular"><strong>${fmtINR(o.metrics.julValue)}</strong> (${o.metrics.julUnits}u Jul)</span>
+        <div class="oc-metrics" style="margin-top:6px;">
+          <span class="tabular"><strong>${fmtINR(o.metrics.julValue)}</strong> <span class="muted">(${o.metrics.julUnits}u)</span></span>
           ${deltaStr}
         </div>
-        <div class="oc-reason">${esc(o.priorityReason)}</div>
-        <div class="oc-badges">${badges.join('')}</div>
+        <div class="oc-badges" style="margin-top:6px;">
+          <span class="badge ${segmentBadgeClass(o.segment)}">${esc(o.segment)}</span>
+          ${flags.join('')}
+        </div>
       </button>`;
     })
     .join('');
-  listEl.querySelectorAll('.outlet-card').forEach((card) => {
+  listEl.querySelectorAll('.outlet-card-clean').forEach((card) => {
     card.addEventListener('click', () => openOutlet(card.dataset.code));
   });
 }
@@ -565,7 +544,7 @@ async function openOutlet(code) {
   state.outletTab = 'visit';
 
   // Highlight in beat list
-  document.querySelectorAll('.outlet-card').forEach((el) => {
+  document.querySelectorAll('.outlet-card-clean').forEach((el) => {
     el.classList.toggle('selected', el.dataset.code === code);
   });
 
@@ -616,22 +595,16 @@ function renderCounterWorkspace() {
 
   const alerts = [];
   if (o.statusMismatch) {
-    alerts.push(`<div class="alert-box alert-danger"><strong>Stale Master Status Caught:</strong> ${esc(o.statusMismatchNote)} (raw CSV status: <code>${esc(o.masterStatus)}</code>).</div>`);
+    alerts.push(`<div class="alert-box alert-danger"><strong>Status mismatch:</strong> ${esc(o.statusMismatchNote)}</div>`);
   }
   if (d.duplicatePeers.length > 0) {
     const links = d.duplicatePeers
-      .map(
-        (p) =>
-          `<button class="btn btn-sm btn-outline jump-outlet" data-code="${esc(p.code)}">Open ${esc(p.code)} (${fmtINR(p.julValue)} Jul)</button>`
-      )
+      .map((p) => `<button class="btn btn-sm btn-outline jump-outlet" data-code="${esc(p.code)}">Open ${esc(p.code)} (${fmtINR(p.julValue)})</button>`)
       .join(' ');
-    alerts.push(`<div class="alert-box alert-warn"><strong>Possible Duplicate / Branch Record:</strong> Shares identity/GPS with ${d.duplicatePeers.map((p) => `<code>${esc(p.code)} ${esc(p.name)}</code>`).join(', ')}. ${links}</div>`);
-  }
-  if (!o.hasGps) {
-    alerts.push(`<div class="alert-box alert-blue"><strong>No GPS in Master Data:</strong> Confirm this visit using owner name (${esc(o.ownerName)}) and recent billing amount instead of geofencing.</div>`);
+    alerts.push(`<div class="alert-box alert-warn"><strong>Linked duplicate / branch:</strong> ${d.duplicatePeers.map((p) => `<code>${esc(p.code)}</code> ${esc(p.name)}`).join(', ')} &nbsp; ${links}</div>`);
   }
   if (o.visitStats.loopCount >= 5) {
-    alerts.push(`<div class="alert-box alert-danger"><strong>Legacy Ghost-Loop Warning:</strong> ${o.visitStats.loopCount} prior visits to this shop match an exact-hour (<code>:00</code>) weekly template loop (${o.visitStats.crossTerritoryCount} cross-territory).</div>`);
+    alerts.push(`<div class="alert-box alert-danger"><strong>Trust alert:</strong> ${o.visitStats.loopCount} prior visits match an exact-hour <code>:00</code> template loop.</div>`);
   }
 
   let tabBody = '';
@@ -652,12 +625,11 @@ function renderCounterWorkspace() {
       : '';
 
     const clusterHtml = state.nearbyCandidates.hasGps && state.nearbyCandidates.candidates.length > 1
-      ? `<div class="step-card">
+      ? `<div class="step-card" style="margin-bottom:12px;">
           <div class="step-title">
-            <h4>Step 1 · Confirm exact counter (Shared-Wall Picker &le;500m)</h4>
-            <span class="badge badge-warn">${state.nearbyCandidates.candidates.length} nearby shops</span>
+            <h4>Confirm exact shop (&le;500m)</h4>
+            <span class="badge badge-warn">${state.nearbyCandidates.candidates.length} nearby</span>
           </div>
-          <p class="muted">GPS alone cannot separate shops sharing a wall or pin. Tap the exact shop you are standing inside:</p>
           <div class="cluster-list">
             ${state.nearbyCandidates.candidates
               .slice(0, 6)
@@ -665,36 +637,26 @@ function renderCounterWorkspace() {
                 (c) => `<div class="cluster-item${c.code === o.code ? ' active' : ''}" data-pick-code="${esc(c.code)}">
                   <div>
                     <strong>${esc(c.code)} · ${esc(c.name)}</strong>
-                    <div class="muted">${esc(c.ownerName)} · ${esc(c.type)} · ${esc(c.creditLabel)}</div>
+                    <div class="muted">${esc(c.ownerName)} · ${esc(c.creditLabel)}</div>
                   </div>
                   <div style="text-align:right">
                     <span class="badge ${c.samePin ? 'badge-danger' : 'badge-slate'}">${c.distanceM === 0 ? '0m (Same Pin)' : `${c.distanceM}m`}</span>
-                    <div class="muted tabular" style="margin-top:2px;">Jul: ${fmtINR(c.julValue)}</div>
+                    <div class="muted tabular" style="margin-top:2px;">${fmtINR(c.julValue)}</div>
                   </div>
                 </div>`
               )
               .join('')}
           </div>
         </div>`
-      : `<div class="step-card">
-          <div class="step-title">
-            <h4>Step 1 · Counter Identity Verification</h4>
-            <span class="badge ${o.hasGps ? 'badge-success' : 'badge-blue'}">${o.hasGps ? 'Clear GPS pin' : 'No GPS · Owner confirm'}</span>
-          </div>
-          <p class="muted">
-            ${o.hasGps
-              ? 'No other outlets sit within 500m. Check-in timestamp captured automatically by server when you opened this counter.'
-              : `No coordinates exist for ${esc(o.code)}. Confirm with owner ${esc(o.ownerName)} or add a counter landmark note below.`}
-          </p>
-        </div>`;
+      : '';
 
-    const checklistHtml = cl.items
+    const checklistHtml = `<div class="clean-checklist">${cl.items
       .map((item, idx) => {
         const ans = session.answers[item.id];
         const statusCls = ans.status === 'done' ? 'is-done' : ans.status === 'blocker' ? 'is-blocker' : '';
         let inputHtml = '';
         if (item.inputType === 'choice' && item.options) {
-          inputHtml = `<div class="cl-inputs"><div class="option-chips">
+          inputHtml = `<div class="clean-cl-inputs"><div class="option-chips">
             ${item.options
               .map(
                 (opt) =>
@@ -703,91 +665,76 @@ function renderCounterWorkspace() {
               .join('')}
           </div></div>`;
         } else if (item.inputType === 'amount_date') {
-          inputHtml = `<div class="cl-inputs">
-            <input type="number" min="0" step="1000" placeholder="Promised ₹ amount" data-field="amount" data-item="${esc(item.id)}" value="${esc(ans.amount)}" />
+          inputHtml = `<div class="clean-cl-inputs">
+            <input type="number" min="0" step="1000" placeholder="₹ Promised" data-field="amount" data-item="${esc(item.id)}" value="${esc(ans.amount)}" />
             <input type="date" data-field="date" data-item="${esc(item.id)}" value="${esc(ans.date)}" />
           </div>`;
         } else if (item.inputType === 'units_value') {
-          inputHtml = `<div class="cl-inputs">
-            <input type="number" min="0" step="1" placeholder="Next order units" data-field="units" data-item="${esc(item.id)}" value="${esc(ans.units)}" />
-            <input type="number" min="0" step="1000" placeholder="Est. value (₹)" data-field="amount" data-item="${esc(item.id)}" value="${esc(ans.amount)}" />
+          inputHtml = `<div class="clean-cl-inputs">
+            <input type="number" min="0" step="1" placeholder="Units" data-field="units" data-item="${esc(item.id)}" value="${esc(ans.units)}" />
+            <input type="number" min="0" step="1000" placeholder="₹ Value" data-field="amount" data-item="${esc(item.id)}" value="${esc(ans.amount)}" />
           </div>`;
         }
-        return `<div class="checklist-item ${statusCls}">
-          <div class="cl-top">
-            <div>
-              <div><span class="cl-index">${idx + 1}</span><strong>${esc(item.title)}</strong> <span class="badge badge-slate">${esc(item.category)}</span></div>
-              <div class="muted" style="margin-top:2px;padding-left:28px;">${esc(item.prompt)}</div>
-            </div>
+        return `<div class="clean-cl-item ${statusCls}">
+          <div class="clean-cl-head">
+            <div class="clean-cl-title"><span class="cl-index">${idx + 1}</span><span>${esc(item.title)}</span></div>
             <div class="cl-status-group">
               <button type="button" class="cl-pill done${ans.status === 'done' ? ' active' : ''}" data-item="${esc(item.id)}" data-status="done">Done</button>
-              <button type="button" class="cl-pill blocker${ans.status === 'blocker' ? ' active' : ''}" data-item="${esc(item.id)}" data-status="blocker">Blocker</button>
+              <button type="button" class="cl-pill blocker${ans.status === 'blocker' ? ' active' : ''}" data-item="${esc(item.id)}" data-status="blocker">Issue</button>
               <button type="button" class="cl-pill skipped${ans.status === 'skipped' ? ' active' : ''}" data-item="${esc(item.id)}" data-status="skipped">Skip</button>
             </div>
           </div>
           ${inputHtml}
         </div>`;
       })
-      .join('');
+      .join('')}</div>`;
 
     const startedTime = new Date(session.checkInAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
     const completedSteps = cl.items.filter((i) => session.answers[i.id].status === 'done' || session.answers[i.id].status === 'blocker').length;
-    const roadmap = [
-      { label: '1. vs Last Month', done: session.answers[cl.items[0]?.id]?.status === 'done' || session.answers[cl.items[0]?.id]?.status === 'blocker' },
-      { label: '2. Stock & Blocker', done: session.answers[cl.items[2]?.id]?.status === 'done' || session.answers[cl.items[2]?.id]?.status === 'blocker' },
-      { label: '3. How We Help', done: Boolean(session.supportAgreed && session.supportAgreed !== 'None needed') },
-      { label: '4. Collect Owed', done: session.answers[cl.items[3]?.id]?.status === 'done' || session.answers[cl.items[3]?.id]?.status === 'blocker' },
-      { label: '5. Next Order', done: session.answers[cl.items[4]?.id]?.status === 'done' || session.answers[cl.items[4]?.id]?.status === 'blocker' },
-    ];
+    const pinBadge = o.hasGps
+      ? state.nearbyCandidates.candidates.length > 1
+        ? `<span class="badge badge-warn">Shared-wall zone</span>`
+        : `<span class="badge badge-success">✓ Clear GPS pin</span>`
+      : `<span class="badge badge-blue">No GPS · Owner confirm</span>`;
 
     tabBody = `
       ${savedBlock}
-      <div class="convo-roadmap" aria-label="Counter conversation steps">
-        ${roadmap.map((r) => `<span class="convo-step${r.done ? ' is-active' : ''}">${r.done ? '✓ ' : ''}${esc(r.label)}</span>`).join('')}
-      </div>
-      <div class="brief-grid">
-        <div class="brief-stat"><span>Jul 2026 Billing</span><strong>${fmtINR(o.metrics.julValue)}</strong><div class="muted">${o.metrics.julUnits} units (Jun: ${o.metrics.junUnits}u)</div></div>
-        <div class="brief-stat"><span>MoM Change</span><strong class="${(o.metrics.momUnitPct ?? 0) < 0 ? 'text-danger' : 'text-success'}">${o.metrics.momUnitPct !== null ? `${o.metrics.momUnitPct > 0 ? '+' : ''}${o.metrics.momUnitPct}%` : '—'}</strong><div class="muted">Avg: ${o.metrics.avgUnits}u/mo</div></div>
-        <div class="brief-stat"><span>Credit Terms</span><strong>${esc(o.creditLabel)}</strong><div class="muted">Onboarded ${esc(o.onboarded)}</div></div>
-        <div class="brief-stat"><span>Legacy Visits</span><strong>${o.visitStats.rawCount}</strong><div class="muted">${o.visitStats.flaggedCount} flagged (${o.visitStats.loopCount} loop)</div></div>
+      <div class="brief-grid-3">
+        <div class="brief-stat-clean"><span>Jul Billing</span><strong>${fmtINR(o.metrics.julValue)}</strong><small>${o.metrics.julUnits}u (Jun: ${o.metrics.junUnits}u)</small></div>
+        <div class="brief-stat-clean"><span>vs Last Month</span><strong class="${(o.metrics.momUnitPct ?? 0) < 0 ? 'text-danger' : 'text-success'}">${o.metrics.momUnitPct !== null ? `${o.metrics.momUnitPct > 0 ? '+' : ''}${o.metrics.momUnitPct}%` : '—'}</strong><small>Avg ${o.metrics.avgUnits}u/mo</small></div>
+        <div class="brief-stat-clean"><span>Credit Terms</span><strong>${esc(o.creditLabel)}</strong><small>${o.visitStats.flaggedCount ? `${o.visitStats.flaggedCount} flagged legacy` : 'Clean log'}</small></div>
       </div>
 
-      <div class="counter-chart-wrap">${billingBarSvg(o.billingSeries)}</div>
+      <div class="counter-chart-wrap">${billingBarSvg(o.billingSeries, 112)}</div>
+      <div class="pin-status-row">
+        <span>${pinBadge}</span>
+        <span>Started ${esc(startedTime)} · <strong>${completedSteps}/${cl.items.length}</strong> done</span>
+      </div>
       ${alerts.join('')}
       ${clusterHtml}
 
-      <div class="step-title" style="margin-top:12px;">
-        <h4>Step 2 · ${esc(cl.label)} Checklist <span class="badge ${completedSteps === cl.items.length ? 'badge-success' : 'badge-blue'}">${completedSteps} / ${cl.items.length} confirmed (max 5)</span></h4>
-        <span class="muted">Started ${esc(startedTime)} · tap to confirm each</span>
+      <div class="step-title" style="margin-bottom:8px;">
+        <h4>${esc(cl.label)} Checklist</h4>
+        <span class="badge badge-slate">Max 5 items</span>
       </div>
-      <p class="muted" style="margin-bottom:10px;">Focus: ${esc(cl.focus)}</p>
       ${checklistHtml}
 
-      <div class="support-box">
-        <div class="step-title" style="margin-bottom:6px;">
-          <h4>Step 3 · What We Agreed to Do to Help</h4>
-          <span class="badge badge-blue">Shared on WhatsApp</span>
-        </div>
-        <div class="option-chips">
-          ${SUPPORT_OPTIONS.map(
-            (opt) =>
-              `<button type="button" class="opt-chip support-chip${session.supportAgreed === opt ? ' active' : ''}" data-support="${esc(opt)}">${esc(opt)}</button>`
-          ).join('')}
-        </div>
+      <div class="support-strip">
+        <span class="support-strip-label">How we'll help:</span>
+        ${SUPPORT_OPTIONS.map(
+          (opt) =>
+            `<button type="button" class="opt-chip support-chip${session.supportAgreed === opt ? ' active' : ''}" data-support="${esc(opt)}">${esc(opt)}</button>`
+        ).join('')}
       </div>
 
-      <div style="margin-top:10px;">
-        <label class="muted" for="visit-notes"><strong>Short counter note (optional)</strong></label>
-        <textarea id="visit-notes" class="notes-area" placeholder="Any scheme commitment, landmark note, or competitor issue…">${esc(session.notes)}</textarea>
-      </div>
+      <textarea id="visit-notes" class="notes-area" style="min-height:54px;margin-top:10px;" placeholder="Optional note…">${esc(session.notes)}</textarea>
 
       <div class="quick-exit-bar">
         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-          <span class="muted">Can't meet? 1-tap honest log (0m):</span>
-          <button id="quick-closed-btn" class="btn btn-sm btn-ghost-danger">Shop Closed</button>
-          <button id="quick-owner-na-btn" class="btn btn-sm btn-outline">Owner N/A</button>
+          <button id="quick-closed-btn" class="btn btn-sm btn-ghost-danger">Shop Closed (0m)</button>
+          <button id="quick-owner-na-btn" class="btn btn-sm btn-outline">Owner N/A (0m)</button>
         </div>
-        <button id="submit-visit-btn" class="btn btn-primary">Complete Verified Visit</button>
+        <button id="submit-visit-btn" class="btn btn-primary">Complete Visit</button>
       </div>
     `;
   } else if (state.outletTab === 'history') {

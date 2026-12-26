@@ -9,6 +9,7 @@ const { CHECKLISTS, getChecklistForType } = require('./lib/checklists');
 const { createStore } = require('./lib/store');
 
 const PORT = Number(process.env.PORT) || 3000;
+const HOST = process.env.HOST || '0.0.0.0';
 const ROOT = __dirname;
 const DATA_DIR = path.join(ROOT, 'data');
 const PUBLIC_DIR = path.join(ROOT, 'public');
@@ -138,6 +139,17 @@ function compactOutlet(o, verifiedByOutlet) {
 
 function handleApi(req, res, urlObj) {
   const pathname = urlObj.pathname;
+
+  // GET /api/health
+  if (req.method === 'GET' && pathname === '/api/health') {
+    return sendJson(res, 200, {
+      status: 'ok',
+      storeEngine: store.engine,
+      outlets: data.hygiene.totalOutletRows,
+      legacyVisits: data.hygiene.totalLegacyVisits,
+      verifiedVisits: store.listVisits().length,
+    });
+  }
 
   // GET /api/meta
   if (req.method === 'GET' && pathname === '/api/meta') {
@@ -596,8 +608,8 @@ const server = http.createServer((req, res) => {
   return serveStatic(req, res, urlObj.pathname);
 });
 
-server.listen(PORT, () => {
-  console.log(`\nCounterPulse running at http://localhost:${PORT}`);
+server.listen(PORT, HOST, () => {
+  console.log(`\nCounterPulse running at http://localhost:${PORT} (bound to ${HOST}:${PORT})`);
   console.log(`  Store engine : ${store.engine}`);
   console.log(`  Outlets      : ${data.hygiene.totalOutletRows} rows (${data.hygiene.uniqueOutlets} unique, ${data.hygiene.duplicatePairsCount} duplicate/branch pairs)`);
   console.log(`  Billing rows : ${data.hygiene.totalBillingRows} (Feb ${data.monthlyTotals[0].billingOutlets} → Jul ${data.monthlyTotals[5].billingOutlets} billing outlets)`);

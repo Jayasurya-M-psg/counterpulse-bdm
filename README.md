@@ -6,22 +6,44 @@ A zero-dependency, **BDM-first** web application built for the Intersect interns
 
 ---
 
-## Quick Start (One Command, Zero `npm install`)
+## Quick Start (3 Easy Ways Anyone Can Use It)
 
+### Option A — Zero-Install Single File (Fastest for Anyone)
+Double-click **[`dist/index.html`](dist/index.html)** in Chrome, Edge, or Safari — **no Node.js, no terminal, no server required.** All 4 CSVs, the full analysis engine, checklists, charts, and `localStorage` persistence are bundled into one **828 KB** file.
+
+To get a **public HTTPS link anyone can open**:
+- Drag the `dist/` folder onto [Netlify Drop](https://app.netlify.com/drop), **or**
+- Enable **GitHub Pages** serving `dist/` (or copy `dist/index.html` to a Pages branch).
+
+To rebuild `dist/index.html` after editing code:
+```bash
+npm run build
+```
+
+### Option B — One-Command Full-Stack Server (Node.js + SQLite)
 Requires **Node.js 18+** (tested on **Node v24.13.1**; zero external npm packages needed).
 
+- **Windows:** Double-click `start.bat` (starts the server and opens your browser automatically).
+- **macOS / Linux:** Run `./start.sh`.
+- **Any OS terminal:**
 ```bash
 npm start
 ```
-
-Open **http://localhost:3000**
+Open **http://localhost:3000** (health check: `GET /api/health`).
 
 - **Persistence:** On Node **22.5+/24+**, CounterPulse automatically uses Node's built-in `node:sqlite` (`data/counterpulse.db`). On Node **18/20**, it seamlessly falls back to an atomic JSON file store (`data/counterpulse-store.json`).
-- **Verification suite:** Run `npm test` to verify CSV ingestion, checklist max-5 enforcement, forensic anomaly counts, key story rows, and round-trip SQLite persistence (including offline idempotency and auto-created follow-ups) against a temporary directory.
 
+### Option C — Public Cloud Hosting (Live Backend Link)
+Push this repo to GitHub and deploy directly using the included configs:
+- **Render:** Connect the repo — `render.yaml` configures a free Docker web service with `/api/health`.
+- **Railway / Heroku / Koyeb:** `Procfile` runs `web: node server.js`.
+- **Docker / Cloud Run / Fly.io:** `Dockerfile` builds a zero-dependency `node:22-alpine` image bound to `0.0.0.0:3000`.
+
+### Automated Verification Suite
 ```bash
 npm test
 ```
+Verifies CSV ingestion, checklist max-5 enforcement, forensic anomaly counts, key story rows, and round-trip SQLite persistence (including offline idempotency and auto-created follow-ups) against a temporary directory.
 
 *(Note: Node 24 prints a harmless `ExperimentalWarning: SQLite is an experimental feature` notice to stderr; functionality is unaffected.)*
 

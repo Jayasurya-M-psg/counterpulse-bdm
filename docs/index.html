@@ -1027,6 +1027,22 @@ body {
   box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25);
 }
 
+/* Manager sub-tabs & clean 4-card KPI grid */
+.kpi-grid-4 {
+  grid-template-columns: repeat(4, 1fr) !important;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.mgr-subtab {
+  display: none;
+}
+.mgr-subtab.active {
+  display: block;
+}
+@media (max-width: 900px) {
+  .kpi-grid-4 { grid-template-columns: repeat(2, 1fr) !important; }
+}
+
 /* Clean 4-column BDM summary strip */
 .bdm-summary-4 {
   grid-template-columns: 1.5fr 1fr 1fr 1fr !important;
@@ -1480,93 +1496,111 @@ body {
     <section id="view-manager" class="view" aria-label="Manager Trust and Coverage View">
       <div class="mgr-header">
         <div>
-          <h2>Manager Trust &amp; Coverage Lens</h2>
-          <p class="muted">
-            Separate view built on top of the BDM flow — exposes billing bleed, unreliable master records, ghost visit loops, and live verified check-ins.
-          </p>
+          <h2>Manager Trust View</h2>
+          <p class="muted">Billing trends, time allocation, and visit-log audit</p>
         </div>
         <div class="mgr-header-actions">
-          <label class="toggle-inline">
-            <input type="checkbox" id="mgr-dedup-chart" />
-            <span>Deduplicate chart</span>
-          </label>
+          <div class="mini-seg" role="tablist" aria-label="Manager section">
+            <button type="button" class="mini-seg-btn mgr-tab-btn active" data-mtab="overview">Overview</button>
+            <button type="button" class="mini-seg-btn mgr-tab-btn" data-mtab="team">BDMs &amp; Loops</button>
+            <button type="button" class="mini-seg-btn mgr-tab-btn" data-mtab="evidence">Evidence</button>
+          </div>
           <span id="store-engine-pill" class="badge badge-blue">SQLite</span>
         </div>
       </div>
 
-      <div id="mgr-kpis" class="kpi-grid"></div>
+      <div id="mgr-kpis" class="kpi-grid kpi-grid-4"></div>
 
-      <div class="mgr-grid-2">
-        <div class="panel">
-          <div class="panel-head">
-            <div>
-              <h3>6-Month Billing Bleed (Feb–Jul 2026)</h3>
-              <p class="muted">Billing outlets fell sharply even while ₹ revenue held steadier</p>
+      <!-- Tab 1: Overview -->
+      <div id="mtab-overview" class="mgr-subtab active">
+        <div class="mgr-grid-2">
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h3>6-Month Billing Trend</h3>
+                <p class="muted">Active billing outlets vs revenue</p>
+              </div>
+              <label class="toggle-inline">
+                <input type="checkbox" id="mgr-dedup-chart" />
+                <span>Dedup</span>
+              </label>
+            </div>
+            <div id="billing-chart" class="chart-wrap"></div>
+            <div id="billing-table-wrap" class="mini-table-wrap"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h3>Where BDM Time Went</h3>
+                <p class="muted">Legacy visits &amp; hours by billing segment</p>
+              </div>
+            </div>
+            <div id="time-alloc-wrap" class="time-alloc-wrap"></div>
+            <div style="margin-top:16px;border-top:1px solid var(--border);padding-top:12px;">
+              <div class="panel-head" style="margin-bottom:8px;">
+                <div>
+                  <h3>Live Verified Visits</h3>
+                  <p class="muted">New submissions from BDM Field App</p>
+                </div>
+              </div>
+              <div id="verified-feed" class="verified-feed"></div>
             </div>
           </div>
-          <div id="billing-chart" class="chart-wrap"></div>
-          <div id="billing-table-wrap" class="mini-table-wrap"></div>
         </div>
 
         <div class="panel">
           <div class="panel-head">
             <div>
-              <h3>Shared-Wall GPS Clusters</h3>
-              <p class="muted">Outlets within 300m (including exact 0m duplicate pins)</p>
+              <h3>Shared-Wall GPS Clusters (&le;300m)</h3>
+              <p class="muted">Pick a town to spot close or exact 0m duplicate pins</p>
             </div>
             <select id="map-town-select" class="bdm-select bdm-select-sm"></select>
           </div>
-          <div id="cluster-map" class="map-wrap"></div>
-          <div id="cluster-pairs" class="cluster-pairs"></div>
-        </div>
-      </div>
-
-      <div class="panel">
-        <div class="panel-head">
-          <div>
-            <h3>BDM Trust &amp; Coverage Leaderboard</h3>
-            <p class="muted">Click any BDM to filter the anomaly evidence table below</p>
-          </div>
-          <button id="reset-bdm-filter" class="btn btn-sm btn-outline hidden">Show all BDMs</button>
-        </div>
-        <div class="table-scroll">
-          <table class="data-table" id="bdm-table">
-            <thead>
-              <tr>
-                <th>BDM</th>
-                <th>Territory</th>
-                <th class="num">Assigned</th>
-                <th class="num">Billed Jul</th>
-                <th class="num">Bleeders</th>
-                <th class="num">Legacy Visits</th>
-                <th class="num">Loops (:00)</th>
-                <th class="num">Closed &ge;15m</th>
-                <th class="num">Cross-Terr</th>
-                <th class="num">Trust Score</th>
-                <th class="num">New Verified</th>
-              </tr>
-            </thead>
-            <tbody id="bdm-tbody"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="panel">
-        <div class="panel-head">
-          <div>
-            <h3>Where BDM Time Actually Went (Legacy Visit Allocation)</h3>
-            <p class="muted">Checks whether logged field hours went to revenue/at-risk shops or zero-billing outlets</p>
+          <div class="mgr-grid-2" style="align-items:start;">
+            <div id="cluster-map" class="map-wrap"></div>
+            <div id="cluster-pairs" class="cluster-pairs"></div>
           </div>
         </div>
-        <div id="time-alloc-wrap" class="time-alloc-wrap"></div>
       </div>
 
-      <div class="mgr-grid-2">
+      <!-- Tab 2: BDMs & Loops -->
+      <div id="mtab-team" class="mgr-subtab">
         <div class="panel">
           <div class="panel-head">
             <div>
-              <h3>Weekly Exact-Hour Template Loops</h3>
-              <p id="loops-subtitle" class="muted">Exact-hour :00 recurring visits flagged from visit-log.csv</p>
+              <h3>BDM Coverage &amp; Trust</h3>
+              <p class="muted">Click any BDM to filter the Evidence tab</p>
+            </div>
+            <button id="reset-bdm-filter" class="btn btn-sm btn-outline hidden">Show all BDMs</button>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table" id="bdm-table">
+              <thead>
+                <tr>
+                  <th>BDM</th>
+                  <th>Territory</th>
+                  <th class="num">Assigned</th>
+                  <th class="num">Billed Jul</th>
+                  <th class="num">Bleeders</th>
+                  <th class="num">Visits</th>
+                  <th class="num">Loops</th>
+                  <th class="num">Closed &ge;15m</th>
+                  <th class="num">Cross-Terr</th>
+                  <th class="num">Trust</th>
+                  <th class="num">New</th>
+                </tr>
+              </thead>
+              <tbody id="bdm-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h3>Weekly Exact-Hour Loops (:00)</h3>
+              <p id="loops-subtitle" class="muted">Recurring templated visits</p>
             </div>
           </div>
           <div class="table-scroll max-340">
@@ -1584,98 +1618,89 @@ body {
             </table>
           </div>
         </div>
+      </div>
 
+      <!-- Tab 3: Evidence -->
+      <div id="mtab-evidence" class="mgr-subtab">
         <div class="panel">
           <div class="panel-head">
             <div>
-              <h3>Newly Logged Verified Visits</h3>
-              <p class="muted">Live submissions from BDM Field App (persisted immediately)</p>
+              <h3>Flagged Visit Log</h3>
+              <p class="muted">Click any row to open in Row Inspector</p>
+            </div>
+            <div id="flag-filters" class="chip-row chip-row-tight">
+              <button class="chip active" data-flag="all">All</button>
+              <button class="chip" data-flag="WEEKLY_LOOP">Loops</button>
+              <button class="chip" data-flag="ODD_HOUR">Odd Hour</button>
+              <button class="chip" data-flag="CLOSED_LONG">Closed &ge;15m</button>
+              <button class="chip" data-flag="CROSS_TERRITORY">Cross-Terr</button>
+              <button class="chip" data-flag="OVERLAP">Overlap</button>
             </div>
           </div>
-          <div id="verified-feed" class="verified-feed"></div>
-        </div>
-      </div>
-
-      <div class="panel">
-        <div class="panel-head">
-          <div>
-            <h3>Legacy Visit Anomaly Log</h3>
-            <p class="muted">Filterable evidence from the 5,904-row visit-log.csv</p>
-          </div>
-          <div id="flag-filters" class="chip-row chip-row-tight">
-            <button class="chip active" data-flag="all">All flagged</button>
-            <button class="chip" data-flag="WEEKLY_LOOP">Weekly Loop</button>
-            <button class="chip" data-flag="ODD_HOUR">Odd Hour</button>
-            <button class="chip" data-flag="CLOSED_LONG">Closed &ge;15m</button>
-            <button class="chip" data-flag="OWNER_NA_LONG">Owner N/A &ge;15m</button>
-            <button class="chip" data-flag="CROSS_TERRITORY">Cross-Territory</button>
-            <button class="chip" data-flag="OVERLAP">Time Overlap</button>
-            <button class="chip" data-flag="SUNDAY">Sunday</button>
-          </div>
-        </div>
-        <div class="table-scroll max-380">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Visit ID</th>
-                <th>BDM</th>
-                <th>Outlet</th>
-                <th>Date / Time</th>
-                <th class="num">Dur</th>
-                <th>Purpose / Remark</th>
-                <th>Trust Flags</th>
-              </tr>
-            </thead>
-            <tbody id="anomalies-tbody"></tbody>
-          </table>
-        </div>
-        <div id="anomalies-meta" class="table-foot muted"></div>
-      </div>
-
-      <div class="mgr-grid-2">
-        <div class="panel">
-          <div class="panel-head">
-            <div>
-              <h3>Duplicate &amp; Branch Pairs (OA0798–OA0820)</h3>
-              <p class="muted">Flagged for review — never silently deleted</p>
-            </div>
-          </div>
-          <div class="table-scroll max-340">
+          <div class="table-scroll max-380">
             <table class="data-table">
               <thead>
                 <tr>
-                  <th>Original</th>
-                  <th>Duplicate / Branch</th>
-                  <th>Town</th>
-                  <th class="num">Combined Jul</th>
-                  <th>Evidence</th>
-                </tr>
-              </thead>
-              <tbody id="dups-tbody"></tbody>
-            </table>
-          </div>
-        </div>
-
-        <div class="panel">
-          <div class="panel-head">
-            <div>
-              <h3>Master Status vs Reality Mismatches</h3>
-              <p class="muted">Stale master labels contradicted by July 2026 billing</p>
-            </div>
-          </div>
-          <div class="table-scroll max-340">
-            <table class="data-table">
-              <thead>
-                <tr>
+                  <th>Visit ID</th>
+                  <th>BDM</th>
                   <th>Outlet</th>
-                  <th>Master</th>
-                  <th class="num">Jul Units</th>
-                  <th class="num">Jul Value</th>
-                  <th>True Segment</th>
+                  <th>Date / Time</th>
+                  <th class="num">Dur</th>
+                  <th>Remark</th>
+                  <th>Flags</th>
                 </tr>
               </thead>
-              <tbody id="mismatch-tbody"></tbody>
+              <tbody id="anomalies-tbody"></tbody>
             </table>
+          </div>
+          <div id="anomalies-meta" class="table-foot muted"></div>
+        </div>
+
+        <div class="mgr-grid-2">
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h3>Duplicate / Branch Pairs</h3>
+                <p class="muted">OA0798–OA0820 (flagged, never deleted)</p>
+              </div>
+            </div>
+            <div class="table-scroll max-340">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Original</th>
+                    <th>Duplicate / Branch</th>
+                    <th>Town</th>
+                    <th class="num">Jul</th>
+                    <th>Match</th>
+                  </tr>
+                </thead>
+                <tbody id="dups-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h3>Status Mismatches</h3>
+                <p class="muted">Master status vs July billing</p>
+              </div>
+            </div>
+            <div class="table-scroll max-340">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Outlet</th>
+                    <th>Master</th>
+                    <th class="num">Jul Units</th>
+                    <th class="num">Jul Value</th>
+                    <th>Actual</th>
+                  </tr>
+                </thead>
+                <tbody id="mismatch-tbody"></tbody>
+              </table>
+            </div>
           </div>
         </div>
       </div>
@@ -1686,22 +1711,18 @@ body {
       <div class="panel">
         <div class="panel-head">
           <div>
-            <h2>Raw CSV &harr; Normalized Row Inspector</h2>
-            <p class="muted">
-              Open any outlet code from the supplied CSVs to trace every raw line, data-cleaning transformation, duplicate link, billing reality, and trust audit flag.
-            </p>
+            <h2>Row Inspector</h2>
+            <p class="muted">Compare the raw CSV line against what CounterPulse cleaned and flagged</p>
           </div>
         </div>
         <div class="inspector-controls">
-          <input id="inspector-code" type="text" placeholder="Enter Outlet Code (e.g. OA0812, OA0169, OA0011, OA0215)" value="OA0812" />
-          <button id="inspector-load-btn" class="btn btn-primary">Inspect Row</button>
+          <input id="inspector-code" type="text" placeholder="Outlet code (e.g. OA0812)" value="OA0812" />
+          <button id="inspector-load-btn" class="btn btn-primary">Inspect</button>
           <div class="inspector-presets">
-            <button class="btn btn-sm btn-outline preset-btn" data-code="OA0812">OA0812 (Madurai Branch)</button>
-            <button class="btn btn-sm btn-outline preset-btn" data-code="OA0169">OA0169 (Ghost Loop)</button>
+            <button class="btn btn-sm btn-outline preset-btn" data-code="OA0812">OA0812 (Branch ₹45L)</button>
+            <button class="btn btn-sm btn-outline preset-btn" data-code="OA0169">OA0169 (0m Dup + Loop)</button>
             <button class="btn btn-sm btn-outline preset-btn" data-code="OA0011">OA0011 (Inactive? ₹53L)</button>
-            <button class="btn btn-sm btn-outline preset-btn" data-code="OA0215">OA0215 (Mdu -65% Drop)</button>
-            <button class="btn btn-sm btn-outline preset-btn" data-code="OA0818">OA0818 (Cross-Terr Dup)</button>
-            <button class="btn btn-sm btn-outline preset-btn" data-code="OA0060">OA0060 (Blank Name)</button>
+            <button class="btn btn-sm btn-outline preset-btn" data-code="OA0215">OA0215 (Mdu -65%)</button>
           </div>
         </div>
         <div id="inspector-body" class="inspector-body"></div>
@@ -3316,6 +3337,7 @@ const state = {
   checkInSession: null, // { outletCode, checkInAt, verificationMethod, gpsDistanceM, disambiguationNote, supportAgreed, answers, notes }
   lastSavedVisit: null,
   mgrData: null,
+  mgrTab: 'overview', // overview | team | evidence
   mgrFlag: 'all',
   mgrBdm: 'all',
   mgrTown: 'Madurai',
@@ -3555,6 +3577,16 @@ async function init() {
   });
 
   // Manager controls
+  document.querySelectorAll('.mgr-tab-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.mgrTab = btn.dataset.mtab;
+      document.querySelectorAll('.mgr-tab-btn').forEach((b) => b.classList.toggle('active', b === btn));
+      document.getElementById('mtab-overview').classList.toggle('active', state.mgrTab === 'overview');
+      document.getElementById('mtab-team').classList.toggle('active', state.mgrTab === 'team');
+      document.getElementById('mtab-evidence').classList.toggle('active', state.mgrTab === 'evidence');
+    });
+  });
+
   document.getElementById('mgr-dedup-chart').addEventListener('change', (e) => {
     state.mgrDedupChart = e.target.checked;
     if (state.mgrData) renderBillingBleedChart(state.mgrData);
@@ -4315,15 +4347,13 @@ async function loadManager() {
   document.getElementById('reset-bdm-filter').classList.toggle('hidden', state.mgrBdm === 'all');
 
   const h = d.hygiene;
-  const a = d.anomalyCounts;
   const totalNew = d.bdms.reduce((s, b) => s + b.newVerifiedVisits, 0);
 
   document.getElementById('mgr-kpis').innerHTML = `
-    <div class="kpi-card"><span>Billing Bleed</span><strong class="text-danger">${d.monthlyTotals[0].billingOutlets} &rarr; ${d.monthlyTotals[5].billingOutlets}</strong><small>${h.wentSilentBleedersCount} silent bleeders · ${h.atRiskCount} at risk</small></div>
-    <div class="kpi-card"><span>High-Risk Legacy Visits</span><strong class="text-danger">${h.highFlagLegacyVisits.toLocaleString('en-IN')}</strong><small>of ${h.totalLegacyVisits.toLocaleString('en-IN')} total (${Math.round((h.highFlagLegacyVisits / h.totalLegacyVisits) * 100)}%)</small></div>
-    <div class="kpi-card"><span>Template Loops (:00)</span><strong class="text-warn">${a.weeklyLoop}</strong><small>${h.loopPairCount} pairs × 13 weekly visits</small></div>
-    <div class="kpi-card"><span>Data Hygiene Issues</span><strong>${h.statusMismatchCount}</strong><small>status mismatches · ${h.duplicatePairsCount} dups · ${h.missingGpsCount} no-GPS</small></div>
-    <div class="kpi-card"><span>New Verified Visits</span><strong class="text-success">${totalNew}</strong><small>submitted via BDM Field App</small></div>
+    <div class="kpi-card"><span>Billing Outlets</span><strong class="text-danger">${d.monthlyTotals[0].billingOutlets} &rarr; ${d.monthlyTotals[5].billingOutlets}</strong><small>${h.atRiskCount} at risk · ${h.wentSilentBleedersCount} silent</small></div>
+    <div class="kpi-card"><span>High-Risk Legacy Logs</span><strong class="text-danger">${h.highFlagLegacyVisits.toLocaleString('en-IN')}</strong><small>${h.loopPairCount} weekly :00 loops</small></div>
+    <div class="kpi-card"><span>Data Issues</span><strong>${h.statusMismatchCount}</strong><small>status mismatches · ${h.duplicatePairsCount} dups</small></div>
+    <div class="kpi-card"><span>New Verified</span><strong class="text-success">${totalNew}</strong><small>from BDM Field App</small></div>
   `;
 
   renderBillingBleedChart(d);
@@ -4359,6 +4389,13 @@ async function loadManager() {
   document.querySelectorAll('#bdm-tbody tr').forEach((tr) => {
     tr.addEventListener('click', () => {
       state.mgrBdm = state.mgrBdm === tr.dataset.bdm ? 'all' : tr.dataset.bdm;
+      if (state.mgrBdm !== 'all') {
+        state.mgrTab = 'evidence';
+        document.querySelectorAll('.mgr-tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.mtab === 'evidence'));
+        document.getElementById('mtab-overview').classList.remove('active');
+        document.getElementById('mtab-team').classList.remove('active');
+        document.getElementById('mtab-evidence').classList.add('active');
+      }
       loadManager();
     });
   });

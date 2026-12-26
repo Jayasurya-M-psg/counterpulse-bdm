@@ -1020,6 +1020,22 @@ body {
   box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25);
 }
 
+/* Manager sub-tabs & clean 4-card KPI grid */
+.kpi-grid-4 {
+  grid-template-columns: repeat(4, 1fr) !important;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.mgr-subtab {
+  display: none;
+}
+.mgr-subtab.active {
+  display: block;
+}
+@media (max-width: 900px) {
+  .kpi-grid-4 { grid-template-columns: repeat(2, 1fr) !important; }
+}
+
 /* Clean 4-column BDM summary strip */
 .bdm-summary-4 {
   grid-template-columns: 1.5fr 1fr 1fr 1fr !important;

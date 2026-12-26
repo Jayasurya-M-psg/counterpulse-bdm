@@ -28,6 +28,7 @@ const state = {
   checkInSession: null, // { outletCode, checkInAt, verificationMethod, gpsDistanceM, disambiguationNote, supportAgreed, answers, notes }
   lastSavedVisit: null,
   mgrData: null,
+  mgrTab: 'overview', // overview | team | evidence
   mgrFlag: 'all',
   mgrBdm: 'all',
   mgrTown: 'Madurai',
@@ -267,6 +268,16 @@ async function init() {
   });
 
   // Manager controls
+  document.querySelectorAll('.mgr-tab-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.mgrTab = btn.dataset.mtab;
+      document.querySelectorAll('.mgr-tab-btn').forEach((b) => b.classList.toggle('active', b === btn));
+      document.getElementById('mtab-overview').classList.toggle('active', state.mgrTab === 'overview');
+      document.getElementById('mtab-team').classList.toggle('active', state.mgrTab === 'team');
+      document.getElementById('mtab-evidence').classList.toggle('active', state.mgrTab === 'evidence');
+    });
+  });
+
   document.getElementById('mgr-dedup-chart').addEventListener('change', (e) => {
     state.mgrDedupChart = e.target.checked;
     if (state.mgrData) renderBillingBleedChart(state.mgrData);
@@ -1027,15 +1038,13 @@ async function loadManager() {
   document.getElementById('reset-bdm-filter').classList.toggle('hidden', state.mgrBdm === 'all');
 
   const h = d.hygiene;
-  const a = d.anomalyCounts;
   const totalNew = d.bdms.reduce((s, b) => s + b.newVerifiedVisits, 0);
 
   document.getElementById('mgr-kpis').innerHTML = `
-    <div class="kpi-card"><span>Billing Bleed</span><strong class="text-danger">${d.monthlyTotals[0].billingOutlets} &rarr; ${d.monthlyTotals[5].billingOutlets}</strong><small>${h.wentSilentBleedersCount} silent bleeders · ${h.atRiskCount} at risk</small></div>
-    <div class="kpi-card"><span>High-Risk Legacy Visits</span><strong class="text-danger">${h.highFlagLegacyVisits.toLocaleString('en-IN')}</strong><small>of ${h.totalLegacyVisits.toLocaleString('en-IN')} total (${Math.round((h.highFlagLegacyVisits / h.totalLegacyVisits) * 100)}%)</small></div>
-    <div class="kpi-card"><span>Template Loops (:00)</span><strong class="text-warn">${a.weeklyLoop}</strong><small>${h.loopPairCount} pairs × 13 weekly visits</small></div>
-    <div class="kpi-card"><span>Data Hygiene Issues</span><strong>${h.statusMismatchCount}</strong><small>status mismatches · ${h.duplicatePairsCount} dups · ${h.missingGpsCount} no-GPS</small></div>
-    <div class="kpi-card"><span>New Verified Visits</span><strong class="text-success">${totalNew}</strong><small>submitted via BDM Field App</small></div>
+    <div class="kpi-card"><span>Billing Outlets</span><strong class="text-danger">${d.monthlyTotals[0].billingOutlets} &rarr; ${d.monthlyTotals[5].billingOutlets}</strong><small>${h.atRiskCount} at risk · ${h.wentSilentBleedersCount} silent</small></div>
+    <div class="kpi-card"><span>High-Risk Legacy Logs</span><strong class="text-danger">${h.highFlagLegacyVisits.toLocaleString('en-IN')}</strong><small>${h.loopPairCount} weekly :00 loops</small></div>
+    <div class="kpi-card"><span>Data Issues</span><strong>${h.statusMismatchCount}</strong><small>status mismatches · ${h.duplicatePairsCount} dups</small></div>
+    <div class="kpi-card"><span>New Verified</span><strong class="text-success">${totalNew}</strong><small>from BDM Field App</small></div>
   `;
 
   renderBillingBleedChart(d);
@@ -1071,6 +1080,13 @@ async function loadManager() {
   document.querySelectorAll('#bdm-tbody tr').forEach((tr) => {
     tr.addEventListener('click', () => {
       state.mgrBdm = state.mgrBdm === tr.dataset.bdm ? 'all' : tr.dataset.bdm;
+      if (state.mgrBdm !== 'all') {
+        state.mgrTab = 'evidence';
+        document.querySelectorAll('.mgr-tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.mtab === 'evidence'));
+        document.getElementById('mtab-overview').classList.remove('active');
+        document.getElementById('mtab-team').classList.remove('active');
+        document.getElementById('mtab-evidence').classList.add('active');
+      }
       loadManager();
     });
   });

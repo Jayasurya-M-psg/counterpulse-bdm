@@ -2,6 +2,7 @@
 
 const OFFLINE_QUEUE_KEY = 'counterpulse_offline_visits_v1';
 const WEEK_PLAN_KEY = 'counterpulse_week_plan_v1';
+const BDM_SESSION_KEY = 'counterpulse_bdm_session_v1';
 const WEEK_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const SUPPORT_OPTIONS = [
   'None needed',
@@ -25,7 +26,8 @@ const state = {
   outletDetail: null,
   outletTab: 'visit', // visit | history | raw
   nearbyCandidates: null,
-  checkInSession: null, // { outletCode, checkInAt, verificationMethod, gpsDistanceM, disambiguationNote, supportAgreed, answers, notes }
+  checkInSession: null, // { outletCode, checkInAt, verificationMethod, gpsDistanceM, liveGpsStatus, liveGpsMessage, wallConfirmed, disambiguationNote, supportAgreed, answers, notes }
+  signedInBdm: null,
   lastSavedVisit: null,
   mgrData: null,
   mgrTab: 'overview', // overview | team | evidence
@@ -42,6 +44,114 @@ function esc(str) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
+}
+
+function haversineMetersClient(lat1, lon1, lat2, lon2) {
+  const R = 6371000;
+  const toRad = (deg) => (deg * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(a));
+}
+
+function getSavedBdmSession() {
+  try {
+    const raw = localStorage.getItem(BDM_SESSION_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function setSavedBdmSession(bdmCode) {
+  state.signedInBdm = bdmCode || null;
+  try {
+    if (bdmCode) localStorage.setItem(BDM_SESSION_KEY, JSON.stringify({ bdmCode, signedInAt: new Date().toISOString() }));
+    else localStorage.removeItem(BDM_SESSION_KEY);
+  } catch {
+    // ignore storage errors
+  }
+  updateAuthButton();
+}
+
+function updateAuthButton() {
+  const btn = document.getElementById('auth-btn');
+  if (!btn) return;
+  if (state.signedInBdm) {
+    btn.textContent = `Account · ${state.signedInBdm}`;
+    btn.classList.remove('btn-outline');
+    btn.classList.add('btn-primary');
+  } else {
+    btn.textContent = 'Sign in';
+    btn.classList.add('btn-outline');
+    btn.classList.remove('btn-primary');
+  }
+}
+
+function openLoginModal() {
+  const modal = document.getElementById('login-modal');
+  const errEl = document.getElementById('login-error');
+  const sessBar = document.getElementById('login-signed-in-bar');
+  const sessTxt = document.getElementById('login-session-text');
+  const grid = document.getElementById('login-bdm-grid');
+  errEl.classList.add('hidden');
+  document.getElementById('login-code-input').value = '';
+
+  if (state.signedInBdm && state.meta) {
+    const b = state.meta.bdms.find((x) => x.code === state.signedInBdm);
+    sessTxt.textContent = b ? `Signed in as ${b.name} (${b.code} · ${b.territory})` : `Signed in as ${state.signedInBdm}`;
+    sessBar.classList.remove('hidden');
+  } else {
+    sessBar.classList.add('hidden');
+  }
+
+  if (state.meta) {
+    grid.innerHTML = state.meta.bdms
+      .map(
+        (b) => `<button type="button" class="login-bdm-card${state.selectedBdm === b.code ? ' active' : ''}" data-login-code="${esc(b.code)}">
+          <strong>${esc(b.name)}</strong>
+          <span>${esc(b.code)} · ${esc(b.territory)}</span>
+          <span class="muted">${b.uniqueOutletsAssigned} outlets${!b.phoneValid ? ' · Phone missing' : ''}</span>
+        </button>`
+      )
+      .join('');
+    grid.querySelectorAll('.login-bdm-card').forEach((card) => {
+      card.addEventListener('click', () => signInAsBdm(card.dataset.loginCode));
+    });
+  }
+
+  modal.classList.remove('hidden');
+  document.getElementById('login-code-input').focus();
+}
+
+function closeLoginModal() {
+  document.getElementById('login-modal').classList.add('hidden');
+}
+
+async function signInAsBdm(rawCode) {
+  const code = String(rawCode || '').trim().toUpperCase();
+  const errEl = document.getElementById('login-error');
+  const bdm = state.meta && state.meta.bdms.find((b) => b.code.toUpperCase() === code);
+  if (!bdm) {
+    errEl.textContent = `Unknown BDM code "${code}". Try BDM001 through BDM012.`;
+    errEl.classList.remove('hidden');
+    return;
+  }
+  setSavedBdmSession(bdm.code);
+  state.selectedBdm = bdm.code;
+  document.getElementById('bdm-select').value = bdm.code;
+  state.selectedOutletCode = null;
+  state.outletDetail = null;
+  state.lastSavedVisit = null;
+  state.checkInSession = null;
+  closeLoginModal();
+  setMode('bdm');
+  renderEmptyCounter();
+  await loadBeat();
+  showToast(`Signed in as ${bdm.name} (${bdm.territory})`);
 }
 
 function fmtINR(num) {
@@ -197,6 +307,12 @@ function setMode(mode) {
 // ===== INIT =====
 async function init() {
   state.meta = await apiGet('/api/meta');
+  const savedSession = getSavedBdmSession();
+  if (savedSession && savedSession.bdmCode && state.meta.bdms.some((b) => b.code === savedSession.bdmCode)) {
+    state.signedInBdm = savedSession.bdmCode;
+    state.selectedBdm = savedSession.bdmCode;
+  }
+  updateAuthButton();
   const syncLabel = document.getElementById('sync-label');
   syncLabel.textContent = state.meta.storeEngine.includes('sqlite') ? 'SQLite DB' : 'Local Store';
 
@@ -217,12 +333,29 @@ async function init() {
 
   bdmSelect.addEventListener('change', async (e) => {
     state.selectedBdm = e.target.value;
+    if (state.signedInBdm) setSavedBdmSession(e.target.value);
     state.selectedOutletCode = null;
     state.outletDetail = null;
     state.lastSavedVisit = null;
     state.checkInSession = null;
     renderEmptyCounter();
     await loadBeat();
+  });
+
+  // Login modal controls
+  document.getElementById('auth-btn').addEventListener('click', openLoginModal);
+  document.getElementById('login-close-btn').addEventListener('click', closeLoginModal);
+  document.getElementById('login-modal').addEventListener('click', (e) => {
+    if (e.target.id === 'login-modal') closeLoginModal();
+  });
+  document.getElementById('login-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    signInAsBdm(document.getElementById('login-code-input').value);
+  });
+  document.getElementById('login-signout-btn').addEventListener('click', () => {
+    setSavedBdmSession(null);
+    showToast('Signed out of BDM session');
+    openLoginModal();
   });
 
   document.getElementById('dedup-toggle').addEventListener('change', (e) => {
@@ -441,7 +574,7 @@ function renderBeatList() {
   if (state.beatView === 'week') {
     const overrides = getWeekPlanOverrides()[state.selectedBdm] || {};
     const buckets = Object.fromEntries(WEEK_DAYS.map((d) => [d, []]));
-    // Auto-distribute top 30 priority outlets across Mon–Sat (~5/day) unless manually moved
+    // Auto-distribute up to 8 stops per day (top 48 priority outlets, plus manual overrides)
     data.outlets.forEach((o, idx) => {
       const assigned = overrides[o.code] && buckets[overrides[o.code]] ? overrides[o.code] : WEEK_DAYS[idx % WEEK_DAYS.length];
       if (buckets[assigned].length < 8 || overrides[o.code]) {
@@ -579,10 +712,13 @@ async function openOutlet(code) {
     checkInAt: new Date().toISOString(),
     verificationMethod: nearby.hasGps
       ? nearby.candidates.length > 1
-        ? 'cluster_confirmed'
-        : 'gps_confirmed'
+        ? 'cluster_pending'
+        : 'desktop_confirmed'
       : 'manual_no_gps',
-    gpsDistanceM: nearby.hasGps ? 12 : null,
+    gpsDistanceM: null,
+    liveGpsStatus: 'idle', // idle | checking | verified | far | unavailable
+    liveGpsMessage: '',
+    wallConfirmed: nearby.candidates.length <= 1,
     disambiguationNote: '',
     ownerPresent: true,
     supportAgreed: 'None needed',
@@ -636,7 +772,7 @@ function renderCounterWorkspace() {
       : '';
 
     const clusterHtml = state.nearbyCandidates.hasGps && state.nearbyCandidates.candidates.length > 1
-      ? `<div class="step-card" style="margin-bottom:12px;">
+      ? `<div class="step-card" id="shared-wall-card" style="margin-bottom:12px;">
           <div class="step-title">
             <h4>Confirm exact shop (&le;500m)</h4>
             <span class="badge badge-warn">${state.nearbyCandidates.candidates.length} nearby</span>
@@ -657,6 +793,13 @@ function renderCounterWorkspace() {
                 </div>`
               )
               .join('')}
+          </div>
+          <div class="wall-confirm-box">
+            <label class="wall-confirm-label">
+              <input type="checkbox" id="wall-confirm-chk"${session.wallConfirmed ? ' checked' : ''} />
+              <span>I confirmed this is <strong>${esc(o.code)} · ${esc(o.name)}</strong> (owner / board / billing match).</span>
+            </label>
+            <input type="text" id="disambiguation-note" placeholder="Optional proof (e.g., signboard says Branch, talked to Rajesh)" value="${esc(session.disambiguationNote)}" />
           </div>
         </div>`
       : '';
@@ -702,11 +845,27 @@ function renderCounterWorkspace() {
 
     const startedTime = new Date(session.checkInAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
     const completedSteps = cl.items.filter((i) => session.answers[i.id].status === 'done' || session.answers[i.id].status === 'blocker').length;
-    const pinBadge = o.hasGps
-      ? state.nearbyCandidates.candidates.length > 1
-        ? `<span class="badge badge-warn">Shared-wall zone</span>`
-        : `<span class="badge badge-success">✓ Clear GPS pin</span>`
-      : `<span class="badge badge-blue">No GPS · Owner confirm</span>`;
+    let pinBadge;
+    if (session.liveGpsStatus === 'verified') {
+      pinBadge = `<span class="badge badge-success">✓ Live GPS: ${session.gpsDistanceM}m away</span>`;
+    } else if (session.liveGpsStatus === 'far') {
+      const distLabel = session.gpsDistanceM >= 1000 ? `${(session.gpsDistanceM / 1000).toFixed(1)} km` : `${session.gpsDistanceM}m`;
+      pinBadge = `<span class="badge badge-warn">Live GPS: ${distLabel} away (demo)</span>`;
+    } else if (session.liveGpsStatus === 'unavailable') {
+      pinBadge = `<span class="badge badge-slate">GPS unavailable · Manual confirm</span>`;
+    } else if (!o.hasGps) {
+      pinBadge = `<span class="badge badge-blue">No GPS in CSV · Owner confirm</span>`;
+    } else if (state.nearbyCandidates.candidates.length > 1) {
+      pinBadge = `<span class="badge badge-warn">Shared-wall zone (${state.nearbyCandidates.candidates.length})</span>`;
+    } else {
+      pinBadge = `<span class="badge badge-blue">Pin available · Unverified</span>`;
+    }
+
+    const promisedTotalOutlet = d.verifiedVisits.reduce((s, v) => s + (Number(v.collectionPromised) || 0), 0);
+    const openCollOutlet = d.followUps.filter((f) => f.status === 'open' && String(f.title || '').startsWith('Collect ₹'));
+    const collectionNoteHtml = promisedTotalOutlet > 0
+      ? `<div class="collection-alert"><strong>BDM-logged collections:</strong> ${fmtINR(promisedTotalOutlet)} promised across recent verified visits (${openCollOutlet.length} open follow-up${openCollOutlet.length === 1 ? '' : 's'}). <span class="muted">ERP invoice aging is not in the CSV.</span></div>`
+      : '';
 
     tabBody = `
       ${savedBlock}
@@ -716,11 +875,16 @@ function renderCounterWorkspace() {
         <div class="brief-stat-clean"><span>Credit Terms</span><strong>${esc(o.creditLabel)}</strong><small>${o.visitStats.flaggedCount ? `${o.visitStats.flaggedCount} flagged legacy` : 'Clean log'}</small></div>
       </div>
 
+      ${collectionNoteHtml}
       <div class="counter-chart-wrap">${billingBarSvg(o.billingSeries, 112)}</div>
-      <div class="pin-status-row">
-        <span>${pinBadge}</span>
-        <span>Started ${esc(startedTime)} · <strong>${completedSteps}/${cl.items.length}</strong> done</span>
+      <div class="pin-status-row gps-verify-row">
+        <span style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          ${pinBadge}
+          ${o.hasGps ? `<button type="button" id="verify-gps-btn" class="btn btn-sm btn-outline">${session.liveGpsStatus === 'checking' ? 'Checking GPS…' : 'Verify Live GPS'}</button>` : ''}
+        </span>
+        <span>Started ${esc(startedTime)} · <strong id="cl-progress-count">${completedSteps}/${cl.items.length}</strong> done</span>
       </div>
+      ${session.liveGpsMessage ? `<div class="muted" style="margin:-4px 0 8px;">${esc(session.liveGpsMessage)}</div>` : ''}
       ${alerts.join('')}
       ${clusterHtml}
 
@@ -755,7 +919,8 @@ function renderCounterWorkspace() {
             (v) => `<div class="vf-card" style="margin-bottom:8px;">
               <strong>${esc(v.id)} · ${esc(v.visitMode === 'quick_exit' ? v.shopStatus : 'Verified Checklist')}</strong>
               <span class="badge badge-success" style="margin-left:6px;">${esc(v.verificationMethod)}</span>
-              <div class="muted" style="margin-top:3px;">${esc(new Date(v.submittedAt).toLocaleString('en-IN'))} · ${v.durationMins}m · ${v.checklistDoneCount}/${v.checklistTotalCount} items${v.orderUnits ? ` · Order ${v.orderUnits}u` : ''}${v.collectionPromised ? ` · Promised ${fmtINR(v.collectionPromised)}` : ''}</div>
+              <div class="muted" style="margin-top:3px;">${esc(new Date(v.submittedAt).toLocaleString('en-IN'))} · ${v.durationMins}m · ${v.checklistDoneCount}/${v.checklistTotalCount} items${v.gpsDistanceM != null ? ` · GPS ${v.gpsDistanceM >= 1000 ? `${(v.gpsDistanceM / 1000).toFixed(1)}km` : `${v.gpsDistanceM}m`}` : ''}${v.orderUnits ? ` · Order ${v.orderUnits}u` : ''}${v.collectionPromised ? ` · Promised ${fmtINR(v.collectionPromised)}` : ''}</div>
+              ${v.disambiguationNote ? `<div class="muted" style="margin-top:2px;">Proof note: ${esc(v.disambiguationNote)}</div>` : ''}
               ${v.notes ? `<div style="margin-top:4px;">${esc(v.notes)}</div>` : ''}
             </div>`
           )
@@ -846,9 +1011,70 @@ function renderCounterWorkspace() {
       if (picked !== o.code) {
         showToast(`Switched check-in target to exact shop ${picked}`);
         openOutlet(picked);
+      } else {
+        session.wallConfirmed = true;
+        session.verificationMethod = session.liveGpsStatus === 'verified' ? 'live_gps_verified' : 'cluster_confirmed';
+        renderCounterWorkspace();
       }
     });
   });
+
+  const wallChk = pane.querySelector('#wall-confirm-chk');
+  if (wallChk) {
+    wallChk.addEventListener('change', (e) => {
+      session.wallConfirmed = e.target.checked;
+      if (session.liveGpsStatus !== 'verified') {
+        session.verificationMethod = e.target.checked ? 'cluster_confirmed' : 'cluster_pending';
+      }
+    });
+  }
+
+  const disNoteEl = pane.querySelector('#disambiguation-note');
+  if (disNoteEl) {
+    disNoteEl.addEventListener('input', (e) => {
+      session.disambiguationNote = e.target.value;
+    });
+  }
+
+  const gpsBtn = pane.querySelector('#verify-gps-btn');
+  if (gpsBtn) {
+    gpsBtn.addEventListener('click', () => {
+      if (!navigator.geolocation) {
+        session.liveGpsStatus = 'unavailable';
+        session.gpsDistanceM = null;
+        session.liveGpsMessage = 'Browser does not support Geolocation. Confirm the exact shop using owner + billing signals.';
+        renderCounterWorkspace();
+        return;
+      }
+      session.liveGpsStatus = 'checking';
+      renderCounterWorkspace();
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const dist = Math.round(haversineMetersClient(pos.coords.latitude, pos.coords.longitude, o.lat, o.lon));
+          session.gpsDistanceM = dist;
+          if (dist <= 500) {
+            session.liveGpsStatus = 'verified';
+            session.verificationMethod = 'live_gps_verified';
+            session.liveGpsMessage = `Verified within 500m (${dist}m from outlet pin; accuracy ±${Math.round(pos.coords.accuracy)}m).`;
+            showToast(`Live GPS verified: ${dist}m from shop`);
+          } else {
+            session.liveGpsStatus = 'far';
+            session.verificationMethod = state.nearbyCandidates.candidates.length > 1 ? (session.wallConfirmed ? 'cluster_confirmed' : 'cluster_pending') : 'desktop_confirmed';
+            session.liveGpsMessage = `Device is ${(dist / 1000).toFixed(1)} km from ${o.town} pin (normal when testing remotely). Confirm shop details below.`;
+            showToast(`Device is ${(dist / 1000).toFixed(1)} km away (logged honestly)`);
+          }
+          renderCounterWorkspace();
+        },
+        (err) => {
+          session.liveGpsStatus = 'unavailable';
+          session.gpsDistanceM = null;
+          session.liveGpsMessage = `Location permission declined or unavailable (${err.message}). Use manual shop confirmation instead.`;
+          renderCounterWorkspace();
+        },
+        { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
+      );
+    });
+  }
 
   pane.querySelectorAll('.cl-pill').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -857,9 +1083,10 @@ function renderCounterWorkspace() {
     });
   });
 
-  pane.querySelectorAll('.opt-chip').forEach((btn) => {
+  pane.querySelectorAll('.opt-chip:not(.support-chip)').forEach((btn) => {
     btn.addEventListener('click', () => {
       const a = session.answers[btn.dataset.item];
+      if (!a) return;
       a.value = btn.dataset.opt;
       if (/margin|issue|delay|stockout|undercut|dispute|complaint|gap|limit/i.test(btn.dataset.opt)) {
         a.status = 'blocker';
@@ -873,7 +1100,23 @@ function renderCounterWorkspace() {
   pane.querySelectorAll('[data-field]').forEach((input) => {
     input.addEventListener('input', (e) => {
       const a = session.answers[e.target.dataset.item];
+      if (!a) return;
       a[e.target.dataset.field] = e.target.value;
+      const hasValue = String(a.amount || '').trim() !== '' || String(a.units || '').trim() !== '' || String(a.date || '').trim() !== '';
+      if (hasValue && a.status === 'pending') {
+        a.status = 'done';
+        const card = e.target.closest('.clean-cl-item');
+        if (card) {
+          card.classList.add('is-done');
+          const doneBtn = card.querySelector('.cl-pill.done');
+          if (doneBtn) doneBtn.classList.add('active');
+        }
+        const prog = pane.querySelector('#cl-progress-count');
+        if (prog) {
+          const cnt = cl.items.filter((i) => session.answers[i.id].status === 'done' || session.answers[i.id].status === 'blocker').length;
+          prog.textContent = `${cnt}/${cl.items.length}`;
+        }
+      }
     });
   });
 
@@ -915,6 +1158,12 @@ async function submitVisit(shopStatus) {
   const d = state.outletDetail;
   const o = d.outlet;
   const session = state.checkInSession;
+  if (shopStatus === 'open' && state.nearbyCandidates && state.nearbyCandidates.candidates.length > 1 && !session.wallConfirmed) {
+    showToast('Please confirm the exact shop in the shared-wall picker first.');
+    const card = document.getElementById('shared-wall-card');
+    if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
   const clientOfflineId = `cli-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
   const payload = {
@@ -927,6 +1176,7 @@ async function submitVisit(shopStatus) {
         ? 'quick_exit_0m'
         : session.verificationMethod,
     gpsDistanceM: session.gpsDistanceM,
+    disambiguationNote: session.disambiguationNote,
     checkInAt: session.checkInAt,
     checklist:
       shopStatus === 'open'
@@ -1104,10 +1354,21 @@ async function loadManager() {
     )
     .join('');
 
+  // Collections & Orders Summary Strip
+  const cs = d.collectionSummary || { promisedTotal: 0, openCount: 0, doneCount: 0, orderUnitsTotal: 0, orderValueTotal: 0 };
+  const collEl = document.getElementById('collections-summary-strip');
+  if (collEl) {
+    collEl.innerHTML = `
+      <div class="coll-stat"><span>Promised Collections</span><strong>${fmtINR(cs.promisedTotal)}</strong></div>
+      <div class="coll-stat"><span>Collection Follow-Ups</span><strong>${cs.openCount} open · ${cs.doneCount} done</strong></div>
+      <div class="coll-stat"><span>Orders Booked</span><strong>${cs.orderUnitsTotal}u · ${fmtINR(cs.orderValueTotal)}</strong></div>
+    `;
+  }
+
   // Verified Visits Feed
   const vfEl = document.getElementById('verified-feed');
   if (d.verifiedVisits.length === 0) {
-    vfEl.innerHTML = `<div class="muted">No new verified visits submitted yet. Switch to <strong>BDM Field App</strong>, open any outlet, and click <strong>Complete Verified Visit</strong> to see it appear here live.</div>`;
+    vfEl.innerHTML = `<div class="muted">No new verified visits submitted yet. Switch to <strong>BDM Field App</strong>, open any outlet, and click <strong>Complete Visit</strong> to see it appear here live.</div>`;
   } else {
     vfEl.innerHTML = d.verifiedVisits
       .map(
@@ -1116,7 +1377,8 @@ async function loadManager() {
             <strong>${esc(v.outletCode)} · ${esc(v.outletName)}</strong>
             <span class="badge badge-success">${esc(v.verificationMethod)}</span>
           </div>
-          <div class="muted" style="margin-top:2px;">${esc(v.bdmName)} (${esc(v.outletTown)}) · ${esc(new Date(v.submittedAt).toLocaleString('en-IN'))} · ${v.durationMins}m · ${v.visitMode === 'quick_exit' ? esc(v.shopStatus) : `${v.checklistDoneCount}/${v.checklistTotalCount} checklist`}</div>
+          <div class="muted" style="margin-top:2px;">${esc(v.bdmName)} (${esc(v.outletTown)}) · ${esc(new Date(v.submittedAt).toLocaleString('en-IN'))} · ${v.durationMins}m · ${v.visitMode === 'quick_exit' ? esc(v.shopStatus) : `${v.checklistDoneCount}/${v.checklistTotalCount} checklist`}${v.gpsDistanceM != null ? ` · GPS ${v.gpsDistanceM >= 1000 ? `${(v.gpsDistanceM / 1000).toFixed(1)}km` : `${v.gpsDistanceM}m`}` : ''}</div>
+          ${v.disambiguationNote ? `<div class="muted" style="margin-top:2px;">Proof: ${esc(v.disambiguationNote)}</div>` : ''}
           ${v.orderUnits || v.collectionPromised || v.primaryBlocker || v.supportAgreed ? `<div style="margin-top:4px;font-size:12px;">${v.primaryBlocker ? `Blocker: <strong>${esc(v.primaryBlocker)}</strong> ` : ''}${v.supportAgreed && v.supportAgreed !== 'None needed' ? `· Help: <strong>${esc(v.supportAgreed)}</strong> ` : ''}${v.orderUnits ? `· Order: <strong>${v.orderUnits}u</strong> ` : ''}${v.collectionPromised ? `· Promised: <strong>${fmtINR(v.collectionPromised)}</strong>` : ''}</div>` : ''}
         </div>`
       )

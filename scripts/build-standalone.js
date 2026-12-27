@@ -519,6 +519,16 @@ const browserBackendShim = `
       const bdmFilter = urlObj.searchParams.get('bdm') || 'all';
       const mapTown = urlObj.searchParams.get('town') || 'Madurai';
       const allVerified = store.listVisits();
+      const allFollowUps = store.listFollowUps();
+      const collectionFollowUps = allFollowUps.filter((f) => String(f.title || '').startsWith('Collect ₹'));
+      const collectionSummary = {
+        promisedTotal: allVerified.reduce((s, v) => s + (Number(v.collectionPromised) || 0), 0),
+        promisedCount: allVerified.filter((v) => Number(v.collectionPromised) > 0).length,
+        openCount: collectionFollowUps.filter((f) => f.status === 'open').length,
+        doneCount: collectionFollowUps.filter((f) => f.status === 'done').length,
+        orderUnitsTotal: allVerified.reduce((s, v) => s + (Number(v.orderUnits) || 0), 0),
+        orderValueTotal: allVerified.reduce((s, v) => s + (Number(v.orderValue) || 0), 0),
+      };
       const verifiedCountByBdm = new Map();
       for (const v of allVerified) verifiedCountByBdm.set(v.bdmCode, (verifiedCountByBdm.get(v.bdmCode) || 0) + 1);
       let flaggedVisits = data.visits.filter((v) => v.severity !== 'clean');
@@ -577,6 +587,7 @@ const browserBackendShim = `
         flaggedVisitsTotal: flaggedVisits.length,
         flaggedVisits: flaggedVisits.slice(0, 80),
         verifiedVisits: allVerified.slice(0, 50),
+        collectionSummary,
         mapTown,
         towns: data.bdms.map((b) => b.territory),
         townOutlets,

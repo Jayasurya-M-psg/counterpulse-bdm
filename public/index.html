@@ -38,6 +38,7 @@
           <label for="bdm-select" class="sr-only">Active BDM</label>
           <select id="bdm-select" class="bdm-select"></select>
         </div>
+        <button type="button" id="auth-btn" class="btn btn-sm btn-outline" title="BDM Login / Switch account">Sign in</button>
       </div>
     </div>
   </header>
@@ -188,10 +189,11 @@
             <div style="margin-top:16px;border-top:1px solid var(--border);padding-top:12px;">
               <div class="panel-head" style="margin-bottom:8px;">
                 <div>
-                  <h3>Live Verified Visits</h3>
-                  <p class="muted">New submissions from BDM Field App</p>
+                  <h3>Live Verified Visits &amp; Collections</h3>
+                  <p class="muted">BDM-logged visits, promised payments &amp; orders (no fake ERP aging)</p>
                 </div>
               </div>
+              <div id="collections-summary-strip" class="collections-strip"></div>
               <div id="verified-feed" class="verified-feed"></div>
             </div>
           </div>
@@ -391,6 +393,33 @@
       </span>
     </div>
   </footer>
+
+  <!-- BDM Login / Switcher Modal -->
+  <div id="login-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="login-modal-title">
+    <div class="login-modal">
+      <div class="login-modal-head">
+        <div>
+          <h2 id="login-modal-title" style="margin:0;font-size:18px;">BDM Sign In</h2>
+          <p class="muted">Code-based sign-in from <code>bdms.csv</code> (no password/OTP required so reviewers can test immediately).</p>
+        </div>
+        <button type="button" id="login-close-btn" class="btn btn-sm btn-outline" aria-label="Close sign in dialog">Close</button>
+      </div>
+
+      <div id="login-signed-in-bar" class="login-session-bar hidden">
+        <span id="login-session-text"></span>
+        <button type="button" id="login-signout-btn" class="btn btn-sm btn-ghost-danger">Sign out</button>
+      </div>
+
+      <form id="login-form" class="login-form">
+        <input id="login-code-input" type="text" placeholder="Enter BDM code (e.g. BDM002)" autocomplete="off" />
+        <button type="submit" class="btn btn-primary">Sign in</button>
+      </form>
+      <div id="login-error" class="login-error hidden"></div>
+
+      <div class="muted" style="margin:12px 0 6px;font-weight:600;">Or pick your assigned territory (12 BDMs):</div>
+      <div id="login-bdm-grid" class="login-bdm-grid"></div>
+    </div>
+  </div>
 
   <!-- Toast notification -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>

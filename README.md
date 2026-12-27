@@ -21,8 +21,8 @@ A **BDM-first** web app for Tamil Nadu iPhone distribution (12 BDMs, 820 outlet 
 
 ## What It Does
 
-- **BDM Field App:** Prioritized beat (`List` / `Week` Mon–Sat), **3-signal shared-wall picker (`≤500m`)** to separate neighboring shops, **≤5-item type-specific checklist** (starts pending for honest logging), **How we'll help** commitment, `0m` quick-exit (`Shop Closed` / `Owner N/A`), and copyable WhatsApp recap.
-- **Manager Trust View:** 3 clean tabs — **Overview** (billing bleed chart, time spent by segment, GPS cluster map, live verified visits), **BDMs & Loops** (leaderboard, `:00` template loops), and **Evidence** (filterable anomalies, duplicates, status mismatches).
+- **BDM Field App:** Lightweight code-based **BDM Sign In** (`BDM001–BDM012`, zero password friction), prioritized beat (`List` / `Week` Mon–Sat), **Live GPS check (`navigator.geolocation`)** + **shared-wall picker (`≤500m`)** with explicit confirmation & proof note, **≤5-item type-specific checklist** (starts pending; auto-marks `Done` when you type order/collection values), **How we'll help** commitment, honest **BDM-logged promised collections**, `0m` quick-exit (`Shop Closed` / `Owner N/A`), and copyable WhatsApp recap.
+- **Manager Trust View:** 3 clean tabs — **Overview** (billing bleed chart, time spent by segment, GPS cluster map, live verified visits + promised collections & orders summary), **BDMs & Loops** (leaderboard, `:00` template loops), and **Evidence** (filterable anomalies, duplicates, status mismatches).
 - **Row Inspector:** Side-by-side raw CSV line vs cleaned/flagged output for any outlet code.
 
 ---
@@ -46,22 +46,22 @@ A **BDM-first** web app for Tamil Nadu iPhone distribution (12 BDMs, 820 outlet 
 - Territory ownership is derived by normalizing `Town` aliases (`Mdu → Madurai`, `Cbe → Coimbatore`, `Madras → Chennai`, etc.).
 - Real billing activity — not master `Status` — determines outlet health (`At Risk`, `Dormant Bleeder`, `Cooling`, `Healthy`, `Never Billed`).
 - Duplicate/branch rows (`OA0798–OA0820`) are kept and linked rather than deleted, because branches like `OA0812` actively bill (`₹45.12 L` in July).
-- Desktop shared-wall picking simulates proximity using real Haversine distances from `outlets.csv`.
+- Live browser GPS (`navigator.geolocation`) logs real Haversine distance when available; when testing on desktop or far from the outlet pin, it flags demo mode honestly and relies on explicit shop confirmation + proof note instead of fabricating distance.
 
 ---
 
 ## Deliberately Left Out
 
-- **ERP invoice-level aging:** `billing-monthly.csv` only has monthly totals; rather than inventing fake overdue balances, the checklist captures promised payment amount & date.
-- **Login / auth / RBAC:** Skipped so any reviewer runs it instantly with zero setup.
-- **Native mobile app / camera / SMS OTP:** Kept as a mobile-first web app with `localStorage` offline queueing for speed and portability.
+- **ERP invoice-level aging:** `billing-monthly.csv` only has monthly totals; rather than inventing fake overdue balances, the checklist captures promised payment amount & date and summarizes them transparently.
+- **Passwords / SMS OTP / RBAC:** Sign-in is intentionally lightweight code-based (`BDM001–BDM012`) so any reviewer runs it instantly with zero setup.
+- **Native mobile app / camera storefront photos:** Kept as a mobile-first web app with `localStorage` offline queueing for speed and portability.
 - **Auto-merging duplicates:** Linking is safer than silently merging GST billing records.
 
 ---
 
 ## What I Would Do Next
 
-1. Add browser GPS + storefront photo confirmation on real mobile devices (PWA).
+1. Add real authentication (OTP/SSO) and storefront photo confirmation as a mobile PWA.
 2. Connect invoice-level ERP overdue aging and SKU-level mix (Pro vs base).
 3. Send owner visit recaps directly via WhatsApp Business API.
 4. Let BDMs propose GPS/phone/branch corrections for manager approval.

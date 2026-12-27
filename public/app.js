@@ -1227,48 +1227,113 @@ async function submitVisit(shopStatus) {
 // ===== RAW CSV <-> CLEAN TRACE HTML =====
 function renderRawTraceHtml(d) {
   const o = d.outlet;
-  const rawBilling = d.outlet.rawBillingRows
-    .sort((a, b) => a.month.localeCompare(b.month))
-    .map((b) => `<div class="raw-line">billing-monthly.csv:${b._rowNumber} &nbsp; ${esc(b._rawLine)}</div>`)
+  const sortedBilling = [...d.outlet.rawBillingRows].sort((a, b) => a.month.localeCompare(b.month));
+  const rawBilling = sortedBilling
+    .map(
+      (b) => `<div class="raw-row">
+        <span class="raw-row-num">:${b._rowNumber}</span>
+        <span class="raw-row-text">${esc(b._rawLine)}</span>
+      </div>`
+    )
     .join('');
   const rawVisits = d.legacyVisits
     .slice(0, 6)
-    .map((v) => `<div class="raw-line">visit-log.csv:${v._rowNumber} &nbsp; ${esc(v._rawLine)}</div>`)
+    .map((v) => {
+      const sevCls = v.severity === 'high' ? ' is-high' : v.severity === 'warn' ? ' is-warn' : '';
+      const tip = v.flags && v.flags.length ? v.flags.map((f) => f.label).join(' · ') : 'Clean visit row';
+      return `<div class="raw-row${sevCls}" title="${esc(tip)}">
+        <span class="raw-row-num">:${v._rowNumber}</span>
+        <span class="raw-row-text">${esc(v._rawLine)}</span>
+      </div>`;
+    })
     .join('');
 
   return `
     <div class="inspector-grid">
       <div>
-        <h4 style="margin:0 0 6px;">Raw CSV Input (Unmodified)</h4>
-        <div class="muted">outlets.csv line ${o._rowNumber}</div>
-        <div class="raw-line">${esc(o._rawLine)}</div>
+        <h4 class="trace-col-title">
+          <span>Raw CSV Input (Unmodified)</span>
+          <span class="badge badge-slate">Line-numbered</span>
+        </h4>
 
-        <div class="muted" style="margin-top:10px;">billing-monthly.csv (${d.outlet.rawBillingRows.length} rows)</div>
-        ${rawBilling || '<div class="muted">No billing rows exist for this outlet across Feb–Jul 2026.</div>'}
+        <div class="raw-group raw-group-outlet">
+          <div class="raw-group-head">
+            <span>outlets.csv</span>
+            <span class="muted">1 row · master record</span>
+          </div>
+          <div class="raw-group-rows">
+            <div class="raw-row">
+              <span class="raw-row-num">:${o._rowNumber}</span>
+              <span class="raw-row-text">${esc(o._rawLine)}</span>
+            </div>
+          </div>
+        </div>
 
-        <div class="muted" style="margin-top:10px;">visit-log.csv (showing first 6 of ${d.legacyVisits.length})</div>
-        ${rawVisits || '<div class="muted">No legacy visit rows exist.</div>'}
+        <div class="raw-group raw-group-billing">
+          <div class="raw-group-head">
+            <span>billing-monthly.csv</span>
+            <span class="muted">${sortedBilling.length} row${sortedBilling.length === 1 ? '' : 's'}</span>
+          </div>
+          <div class="raw-group-rows">
+            ${rawBilling || '<div class="raw-empty">No billing rows exist for this outlet across Feb–Jul 2026.</div>'}
+          </div>
+        </div>
+
+        <div class="raw-group raw-group-visit">
+          <div class="raw-group-head">
+            <span>visit-log.csv</span>
+            <span class="muted">${d.legacyVisits.length ? `showing first ${Math.min(6, d.legacyVisits.length)} of ${d.legacyVisits.length}` : '0 rows'}</span>
+          </div>
+          <div class="raw-group-rows">
+            ${rawVisits || '<div class="raw-empty">No legacy visit rows exist.</div>'}
+          </div>
+        </div>
+
+        <div class="raw-legend">
+          <span><i class="raw-legend-dot" style="background:#3b82f6"></i>Outlet</span>
+          <span><i class="raw-legend-dot" style="background:#10b981"></i>Billing</span>
+          <span><i class="raw-legend-dot" style="background:#94a3b8"></i>Visit (clean)</span>
+          <span><i class="raw-legend-dot" style="background:#d97706"></i>Visit (warning)</span>
+          <span><i class="raw-legend-dot" style="background:#dc2626"></i>Visit (high risk)</span>
+        </div>
       </div>
+
       <div>
-        <h4 style="margin:0 0 6px;">What CounterPulse Derived &amp; Flagged</h4>
+        <h4 class="trace-col-title">
+          <span>What CounterPulse Derived &amp; Flagged</span>
+          <span class="badge ${segmentBadgeClass(o.segment)}">${esc(o.segment)}</span>
+        </h4>
+
         <div class="alert-box ${o.statusMismatch ? 'alert-danger' : 'alert-success'}">
           <strong>Master Status:</strong> <code>${esc(o.masterStatus)}</code> &rarr;
           <strong>Derived Segment:</strong> <span class="badge ${segmentBadgeClass(o.segment)}">${esc(o.segment)}</span><br/>
           <span class="muted">${esc(o.priorityReason)}</span>
         </div>
-        <div class="step-card">
-          <strong>Cleaning Rules Applied (${o.cleaningNotes.length})</strong>
+
+        <div class="derived-card">
+          <div class="derived-card-head">
+            <strong>Cleaning Rules Applied</strong>
+            <span class="badge badge-blue">${o.cleaningNotes.length}</span>
+          </div>
           ${o.cleaningNotes.length ? `<ul class="diff-list">${o.cleaningNotes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : '<p class="muted" style="margin-top:4px;">Clean row — no transformations needed.</p>'}
         </div>
-        <div class="step-card">
-          <strong>Shared-Wall Proximity (${o.nearbyOutlets.length} within 300m)</strong>
+
+        <div class="derived-card">
+          <div class="derived-card-head">
+            <strong>Shared-Wall Proximity (&le;300m)</strong>
+            <span class="badge ${o.nearbyOutlets.length ? 'badge-warn' : 'badge-slate'}">${o.nearbyOutlets.length}</span>
+          </div>
           ${o.nearbyOutlets.length
             ? `<ul class="diff-list">${o.nearbyOutlets.slice(0, 5).map((n) => `<li><code>${esc(n.code)}</code> ${esc(n.name)} — <strong>${n.distanceM === 0 ? '0m (EXACT SAME GPS PIN)' : `${n.distanceM}m away`}</strong></li>`).join('')}</ul>`
             : `<p class="muted" style="margin-top:4px;">${o.hasGps ? 'No other outlet within 300m.' : 'No GPS coordinates available.'}</p>`}
         </div>
-        <div class="step-card">
-          <strong>Assigned Checklist (${esc(d.checklist.label)})</strong>
-          <ul class="diff-list">${d.checklist.items.map((i) => `<li><strong>${esc(i.title)}</strong> (${esc(i.category)})</li>`).join('')}</ul>
+
+        <div class="derived-card">
+          <div class="derived-card-head">
+            <strong>Assigned Checklist (${esc(d.checklist.label)})</strong>
+            <span class="badge badge-slate">Max 5 items</span>
+          </div>
+          <ul class="diff-list">${d.checklist.items.map((i) => `<li><strong>${esc(i.title)}</strong> <span class="muted">(${esc(i.category)})</span></li>`).join('')}</ul>
         </div>
       </div>
     </div>
@@ -1582,16 +1647,24 @@ function renderClusterMap(d) {
 
 // ===== ROW INSPECTOR =====
 async function loadInspector(code) {
+  document.querySelectorAll('.preset-btn').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.code === code.toUpperCase());
+  });
   const body = document.getElementById('inspector-body');
   body.innerHTML = `<div class="loading-box">Loading raw trace for ${esc(code)}…</div>`;
   try {
     const d = await apiGet(`/api/outlet/${encodeURIComponent(code)}`);
     const o = d.outlet;
     body.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+      <div class="inspector-outlet-bar">
         <div>
-          <h3 style="margin:0;font-size:18px;">${esc(o.code)} · ${esc(o.name)}</h3>
-          <div class="muted">${esc(o.town)} (raw: <code>${esc(o.rawTown)}</code>) · ${esc(o.type)} · Assigned BDM: ${esc(o.assignedBdmCode)} ${esc(o.assignedBdmName)}</div>
+          <h3 style="margin:0;font-size:18px;letter-spacing:-0.01em;">${esc(o.code)} · ${esc(o.name)}</h3>
+          <div class="inspector-outlet-meta">
+            <span class="badge badge-blue">${esc(o.town)} (raw: ${esc(o.rawTown)})</span>
+            <span class="badge badge-slate">${esc(o.type)}</span>
+            <span class="badge badge-slate">BDM: ${esc(o.assignedBdmCode)} ${esc(o.assignedBdmName)}</span>
+            <span class="badge ${segmentBadgeClass(o.segment)}">${esc(o.segment)}</span>
+          </div>
         </div>
         <button class="btn btn-sm btn-primary" id="inspect-open-bdm">Open in BDM Field App</button>
       </div>

@@ -816,26 +816,184 @@ body {
   padding: 10px;
 }
 
-/* Raw CSV code blocks */
+/* Raw CSV light viewer & code blocks */
 .raw-line {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 11.5px;
-  background: #0f172a;
-  color: #e2e8f0;
-  padding: 9px 11px;
+  background: #f8fafc;
+  color: #1e293b;
+  border: 1px solid #e2e8f0;
+  border-left: 3px solid #2563eb;
+  padding: 9px 12px;
   border-radius: 8px;
   overflow-x: auto;
   margin: 6px 0;
   white-space: nowrap;
 }
 
+.raw-group {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  overflow: hidden;
+  margin-bottom: 12px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+.raw-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 11px;
+  font-size: 11.5px;
+  font-weight: 700;
+  border-bottom: 1px solid var(--border);
+  letter-spacing: 0.01em;
+}
+.raw-group-outlet .raw-group-head {
+  background: #eff6ff;
+  color: #1d4ed8;
+  border-bottom-color: #dbeafe;
+}
+.raw-group-billing .raw-group-head {
+  background: #ecfdf5;
+  color: #047857;
+  border-bottom-color: #d1fae5;
+}
+.raw-group-visit .raw-group-head {
+  background: #f8fafc;
+  color: #475569;
+  border-bottom-color: #e2e8f0;
+}
+.raw-group-rows {
+  overflow-x: auto;
+}
+.raw-row {
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  align-items: baseline;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: #1e293b;
+  border-bottom: 1px solid #f1f5f9;
+  border-left: 3px solid transparent;
+  transition: background 0.12s ease;
+}
+.raw-row:last-child { border-bottom: 0; }
+.raw-row-num {
+  user-select: none;
+  font-size: 10.5px;
+  color: #64748b;
+  padding: 7px 8px;
+  text-align: right;
+  background: rgba(241, 245, 249, 0.7);
+  border-right: 1px solid #e2e8f0;
+}
+.raw-row-text {
+  padding: 7px 11px;
+  white-space: nowrap;
+}
+.raw-group-outlet .raw-row {
+  background: #fbfdff;
+  border-left-color: #3b82f6;
+}
+.raw-group-billing .raw-row:nth-child(odd) {
+  background: #ffffff;
+  border-left-color: #10b981;
+}
+.raw-group-billing .raw-row:nth-child(even) {
+  background: #f4fbf8;
+  border-left-color: #10b981;
+}
+.raw-group-visit .raw-row:nth-child(odd) {
+  background: #ffffff;
+  border-left-color: #94a3b8;
+}
+.raw-group-visit .raw-row:nth-child(even) {
+  background: #f8fafc;
+  border-left-color: #94a3b8;
+}
+.raw-row.is-warn {
+  background: #fffbeb !important;
+  border-left-color: #d97706 !important;
+  color: #78350f;
+}
+.raw-row.is-high {
+  background: #fef2f2 !important;
+  border-left-color: #dc2626 !important;
+  color: #7f1d1d;
+}
+.raw-row:hover {
+  background: #eef4ff !important;
+}
+.raw-row.is-warn:hover {
+  background: #fef3c7 !important;
+}
+.raw-row.is-high:hover {
+  background: #fee2e2 !important;
+}
+.raw-empty {
+  padding: 10px 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.raw-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: -2px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.raw-legend-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 4px;
+}
+
+.trace-col-title {
+  margin: 0 0 10px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.derived-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+.derived-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.derived-card-head strong {
+  font-size: 13px;
+  color: var(--text);
+}
+
 .diff-list {
-  margin: 6px 0 0;
-  padding-left: 18px;
+  margin: 4px 0 0;
+  padding-left: 17px;
   font-size: 12.5px;
   color: var(--text-soft);
+  line-height: 1.55;
 }
-.diff-list li { margin-bottom: 3px; }
+.diff-list li { margin-bottom: 4px; }
+.diff-list li:last-child { margin-bottom: 0; }
 
 /* ===== MANAGER VIEW ===== */
 .mgr-header {
@@ -929,8 +1087,14 @@ body {
 }
 .data-table td {
   padding: 8px 8px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid #eef2f7;
   vertical-align: top;
+}
+.data-table tbody tr:nth-child(even) {
+  background: #f9fbfd;
+}
+.data-table tbody tr:hover {
+  background: #f1f6ff;
 }
 .data-table th.num, .data-table td.num {
   text-align: right;
@@ -986,25 +1150,54 @@ body {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: 14px;
+  margin-bottom: 16px;
   align-items: center;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
 }
 .inspector-controls input {
   padding: 8px 12px;
   border: 1px solid var(--border-strong);
   border-radius: 8px;
   font-size: 13px;
-  min-width: 240px;
+  min-width: 220px;
+  background: #fff;
 }
 .inspector-presets {
   display: flex;
   flex-wrap: wrap;
-  gap: 5px;
+  gap: 6px;
+}
+.preset-btn.active {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--primary-dark);
+  font-weight: 700;
+}
+.inspector-outlet-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 13px 15px;
+  margin-bottom: 16px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #f8fbff 0%, #f1f5f9 100%);
+  border: 1px solid #dbeafe;
+}
+.inspector-outlet-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin-top: 5px;
 }
 .inspector-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 14px;
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.82fr);
+  gap: 18px;
+  align-items: start;
 }
 
 .loading-box {
@@ -4742,48 +4935,113 @@ async function submitVisit(shopStatus) {
 // ===== RAW CSV <-> CLEAN TRACE HTML =====
 function renderRawTraceHtml(d) {
   const o = d.outlet;
-  const rawBilling = d.outlet.rawBillingRows
-    .sort((a, b) => a.month.localeCompare(b.month))
-    .map((b) => `<div class="raw-line">billing-monthly.csv:${b._rowNumber} &nbsp; ${esc(b._rawLine)}</div>`)
+  const sortedBilling = [...d.outlet.rawBillingRows].sort((a, b) => a.month.localeCompare(b.month));
+  const rawBilling = sortedBilling
+    .map(
+      (b) => `<div class="raw-row">
+        <span class="raw-row-num">:${b._rowNumber}</span>
+        <span class="raw-row-text">${esc(b._rawLine)}</span>
+      </div>`
+    )
     .join('');
   const rawVisits = d.legacyVisits
     .slice(0, 6)
-    .map((v) => `<div class="raw-line">visit-log.csv:${v._rowNumber} &nbsp; ${esc(v._rawLine)}</div>`)
+    .map((v) => {
+      const sevCls = v.severity === 'high' ? ' is-high' : v.severity === 'warn' ? ' is-warn' : '';
+      const tip = v.flags && v.flags.length ? v.flags.map((f) => f.label).join(' · ') : 'Clean visit row';
+      return `<div class="raw-row${sevCls}" title="${esc(tip)}">
+        <span class="raw-row-num">:${v._rowNumber}</span>
+        <span class="raw-row-text">${esc(v._rawLine)}</span>
+      </div>`;
+    })
     .join('');
 
   return `
     <div class="inspector-grid">
       <div>
-        <h4 style="margin:0 0 6px;">Raw CSV Input (Unmodified)</h4>
-        <div class="muted">outlets.csv line ${o._rowNumber}</div>
-        <div class="raw-line">${esc(o._rawLine)}</div>
+        <h4 class="trace-col-title">
+          <span>Raw CSV Input (Unmodified)</span>
+          <span class="badge badge-slate">Line-numbered</span>
+        </h4>
 
-        <div class="muted" style="margin-top:10px;">billing-monthly.csv (${d.outlet.rawBillingRows.length} rows)</div>
-        ${rawBilling || '<div class="muted">No billing rows exist for this outlet across Feb–Jul 2026.</div>'}
+        <div class="raw-group raw-group-outlet">
+          <div class="raw-group-head">
+            <span>outlets.csv</span>
+            <span class="muted">1 row · master record</span>
+          </div>
+          <div class="raw-group-rows">
+            <div class="raw-row">
+              <span class="raw-row-num">:${o._rowNumber}</span>
+              <span class="raw-row-text">${esc(o._rawLine)}</span>
+            </div>
+          </div>
+        </div>
 
-        <div class="muted" style="margin-top:10px;">visit-log.csv (showing first 6 of ${d.legacyVisits.length})</div>
-        ${rawVisits || '<div class="muted">No legacy visit rows exist.</div>'}
+        <div class="raw-group raw-group-billing">
+          <div class="raw-group-head">
+            <span>billing-monthly.csv</span>
+            <span class="muted">${sortedBilling.length} row${sortedBilling.length === 1 ? '' : 's'}</span>
+          </div>
+          <div class="raw-group-rows">
+            ${rawBilling || '<div class="raw-empty">No billing rows exist for this outlet across Feb–Jul 2026.</div>'}
+          </div>
+        </div>
+
+        <div class="raw-group raw-group-visit">
+          <div class="raw-group-head">
+            <span>visit-log.csv</span>
+            <span class="muted">${d.legacyVisits.length ? `showing first ${Math.min(6, d.legacyVisits.length)} of ${d.legacyVisits.length}` : '0 rows'}</span>
+          </div>
+          <div class="raw-group-rows">
+            ${rawVisits || '<div class="raw-empty">No legacy visit rows exist.</div>'}
+          </div>
+        </div>
+
+        <div class="raw-legend">
+          <span><i class="raw-legend-dot" style="background:#3b82f6"></i>Outlet</span>
+          <span><i class="raw-legend-dot" style="background:#10b981"></i>Billing</span>
+          <span><i class="raw-legend-dot" style="background:#94a3b8"></i>Visit (clean)</span>
+          <span><i class="raw-legend-dot" style="background:#d97706"></i>Visit (warning)</span>
+          <span><i class="raw-legend-dot" style="background:#dc2626"></i>Visit (high risk)</span>
+        </div>
       </div>
+
       <div>
-        <h4 style="margin:0 0 6px;">What CounterPulse Derived &amp; Flagged</h4>
+        <h4 class="trace-col-title">
+          <span>What CounterPulse Derived &amp; Flagged</span>
+          <span class="badge ${segmentBadgeClass(o.segment)}">${esc(o.segment)}</span>
+        </h4>
+
         <div class="alert-box ${o.statusMismatch ? 'alert-danger' : 'alert-success'}">
           <strong>Master Status:</strong> <code>${esc(o.masterStatus)}</code> &rarr;
           <strong>Derived Segment:</strong> <span class="badge ${segmentBadgeClass(o.segment)}">${esc(o.segment)}</span><br/>
           <span class="muted">${esc(o.priorityReason)}</span>
         </div>
-        <div class="step-card">
-          <strong>Cleaning Rules Applied (${o.cleaningNotes.length})</strong>
+
+        <div class="derived-card">
+          <div class="derived-card-head">
+            <strong>Cleaning Rules Applied</strong>
+            <span class="badge badge-blue">${o.cleaningNotes.length}</span>
+          </div>
           ${o.cleaningNotes.length ? `<ul class="diff-list">${o.cleaningNotes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : '<p class="muted" style="margin-top:4px;">Clean row — no transformations needed.</p>'}
         </div>
-        <div class="step-card">
-          <strong>Shared-Wall Proximity (${o.nearbyOutlets.length} within 300m)</strong>
+
+        <div class="derived-card">
+          <div class="derived-card-head">
+            <strong>Shared-Wall Proximity (&le;300m)</strong>
+            <span class="badge ${o.nearbyOutlets.length ? 'badge-warn' : 'badge-slate'}">${o.nearbyOutlets.length}</span>
+          </div>
           ${o.nearbyOutlets.length
             ? `<ul class="diff-list">${o.nearbyOutlets.slice(0, 5).map((n) => `<li><code>${esc(n.code)}</code> ${esc(n.name)} — <strong>${n.distanceM === 0 ? '0m (EXACT SAME GPS PIN)' : `${n.distanceM}m away`}</strong></li>`).join('')}</ul>`
             : `<p class="muted" style="margin-top:4px;">${o.hasGps ? 'No other outlet within 300m.' : 'No GPS coordinates available.'}</p>`}
         </div>
-        <div class="step-card">
-          <strong>Assigned Checklist (${esc(d.checklist.label)})</strong>
-          <ul class="diff-list">${d.checklist.items.map((i) => `<li><strong>${esc(i.title)}</strong> (${esc(i.category)})</li>`).join('')}</ul>
+
+        <div class="derived-card">
+          <div class="derived-card-head">
+            <strong>Assigned Checklist (${esc(d.checklist.label)})</strong>
+            <span class="badge badge-slate">Max 5 items</span>
+          </div>
+          <ul class="diff-list">${d.checklist.items.map((i) => `<li><strong>${esc(i.title)}</strong> <span class="muted">(${esc(i.category)})</span></li>`).join('')}</ul>
         </div>
       </div>
     </div>
@@ -5097,16 +5355,24 @@ function renderClusterMap(d) {
 
 // ===== ROW INSPECTOR =====
 async function loadInspector(code) {
+  document.querySelectorAll('.preset-btn').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.code === code.toUpperCase());
+  });
   const body = document.getElementById('inspector-body');
   body.innerHTML = `<div class="loading-box">Loading raw trace for ${esc(code)}…</div>`;
   try {
     const d = await apiGet(`/api/outlet/${encodeURIComponent(code)}`);
     const o = d.outlet;
     body.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+      <div class="inspector-outlet-bar">
         <div>
-          <h3 style="margin:0;font-size:18px;">${esc(o.code)} · ${esc(o.name)}</h3>
-          <div class="muted">${esc(o.town)} (raw: <code>${esc(o.rawTown)}</code>) · ${esc(o.type)} · Assigned BDM: ${esc(o.assignedBdmCode)} ${esc(o.assignedBdmName)}</div>
+          <h3 style="margin:0;font-size:18px;letter-spacing:-0.01em;">${esc(o.code)} · ${esc(o.name)}</h3>
+          <div class="inspector-outlet-meta">
+            <span class="badge badge-blue">${esc(o.town)} (raw: ${esc(o.rawTown)})</span>
+            <span class="badge badge-slate">${esc(o.type)}</span>
+            <span class="badge badge-slate">BDM: ${esc(o.assignedBdmCode)} ${esc(o.assignedBdmName)}</span>
+            <span class="badge ${segmentBadgeClass(o.segment)}">${esc(o.segment)}</span>
+          </div>
         </div>
         <button class="btn btn-sm btn-primary" id="inspect-open-bdm">Open in BDM Field App</button>
       </div>
